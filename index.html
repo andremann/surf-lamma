@@ -4,7 +4,8 @@
 <head>
     <!-- Required meta tags -->
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b3a53">
 
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet"
@@ -19,9 +20,9 @@
 </head>
 
 <body>
-    <nav class="navbar navbar-expand-lg navbar-light">
+    <nav class="navbar navbar-expand-lg navbar-dark app-nav">
         <div class="container-fluid">
-            <a class="navbar-brand" href="">Surf LaMMA</a>
+            <a class="navbar-brand" href=""><i class="bi bi-tsunami"></i> Surf LaMMA</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                 data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
                 aria-label="Toggle navigation">
@@ -30,11 +31,11 @@
             <div class="collapse navbar-collapse" id="navbarSupportedContent">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownLive" role="button"
                             data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-geo-alt"></i> Live
                         </a>
-                        <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdownLive">
                             <li><a class="dropdown-item"
                                     href="https://www.skylinewebcams.com/it/webcam/italia/toscana/pisa/spiaggia-tirrenia.html"
                                     target="_blank">Tirrenia <i class="bi bi-webcam"></i></a></li>
@@ -82,9 +83,9 @@
                             <li><a class="dropdown-item" href="https://www.technostorm.it/webcambaratti/"
                                     target="_blank">Baratti <i class="bi bi-webcam"></i></a></li>
                             <li><a class="dropdown-item" href="https://oltreleali.org/meteo-salivoli/"
-                                    target="_blank">Salivoli 1 <i class="bi bi-graph-up bi-webcam"></i></i></a></li>
+                                    target="_blank">Salivoli 1 <i class="bi bi-graph-up bi-webcam"></i></a></li>
                             <li><a class="dropdown-item" href="http://tricse.altervista.org/template/indexDesktop.php"
-                                    target="_blank">Salivoli 2 <i class="bi bi-graph-up"></i></i></a></li>
+                                    target="_blank">Salivoli 2 <i class="bi bi-graph-up"></i></a></li>
                             <li><a class="dropdown-item" href="https://www.pappasole.it/en/webcam-weather/"
                                     target="_blank">Carbonifera <i class="bi bi-webcam"></i></a></li>
                             <li><a class="dropdown-item" href="https://gvlnifollonica.it/index.php
@@ -103,11 +104,11 @@
                         </ul>
                     </li>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownWindy" role="button"
                             data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-wind"></i> Windy
                         </a>
-                        <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdownWindy">
                             <li><a class="dropdown-item"
                                     href="https://www.windy.com/43.584/10.295/arome/wind?arome,gust,43.508,10.295,11,p:kitespots"
                                     target="_blank">Calambrone</a></li>
@@ -153,95 +154,57 @@
             </div>
         </div>
     </nav>
-    <div class="container-fluid" id="lamma-surf">
-        <div class="row">
-            <div class="col-md-6" v-if="$route.params.model === 'ww3lrecm'">
-                <img v-if="!period" class="img-fluid mx-auto d-block"
+    <main class="container-xxl app-shell" id="lamma-surf">
+        <!-- Controls -->
+        <section class="controls card-panel sticky-controls" aria-label="Forecast controls">
+            <div class="control-group" role="group" aria-label="Layers">
+                <button type="button" class="chip" v-bind:class="{active: $route.params.model === 'ww3hrecm'}"
+                    v-on:click="swap_model()" title="High-resolution wind (h)"><i class="bi bi-speedometer2"></i> Wind HR</button>
+                <button type="button" class="chip" v-bind:class="{active: gust}" v-on:click="toggle_gust()"
+                    title="Show gusts (g)"><i class="bi bi-wind"></i> Gust</button>
+                <button type="button" class="chip" v-if="$route.params.model === 'ww3lrecm'"
+                    v-bind:class="{active: period}" v-on:click="toggle_period()"
+                    title="Wave period instead of height (p)"><i class="bi bi-water"></i> Period</button>
+                <button type="button" class="chip" v-if="$route.params.model === 'ww3lrecm'"
+                    v-bind:class="{active: zoom}" v-on:click="toggle_zoom()"
+                    title="Zoom in (z)"><i class="bi bi-zoom-in"></i> Zoom</button>
+            </div>
+            <div class="control-group stepper" role="group" aria-label="Time step">
+                <button type="button" class="chip icon" v-bind:disabled="$route.params.tick <= 12" v-on:click="step(-12)" title="-12 steps"><i class="bi bi-chevron-double-left"></i></button>
+                <button type="button" class="chip icon" v-bind:disabled="$route.params.tick <= 6" v-on:click="step(-6)" title="-6 steps"><i class="bi bi-chevron-left"></i></button>
+                <button type="button" class="chip icon" v-bind:disabled="$route.params.tick <= 1" v-on:click="step(-1)" title="Previous (←)"><i class="bi bi-dash-lg"></i></button>
+                <span class="tick-label" title="Forecast step">Step <strong>{{ $route.params.tick }}</strong></span>
+                <button type="button" class="chip icon" v-on:click="step(1)" title="Next (→)"><i class="bi bi-plus-lg"></i></button>
+                <button type="button" class="chip icon" v-on:click="step(6)" title="+6 steps"><i class="bi bi-chevron-right"></i></button>
+                <button type="button" class="chip icon" v-on:click="step(12)" title="+12 steps"><i class="bi bi-chevron-double-right"></i></button>
+                <button type="button" class="chip" v-on:click="$router.push('1')" title="Back to first step (r)"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+            </div>
+        </section>
+
+        <!-- Maps -->
+        <section class="maps" v-bind:class="{single: $route.params.model === 'ww3hrecm'}" aria-label="Forecast maps">
+            <figure class="card-panel map-card" v-if="$route.params.model === 'ww3lrecm'">
+                <figcaption><i class="bi bi-tsunami"></i> {{ period ? 'Wave period' : 'Wave height' }}</figcaption>
+                <img v-if="!period" class="img-fluid"
                     v-bind:src="'http://www.lamma.rete.toscana.it/models/' + $route.params.model + '/last/swh.' + area + '.' + $route.params.tick + '.png'"
-                    alt="Image not available" />
-
-                <img v-if="period" class="img-fluid mx-auto d-block"
+                    alt="Wave height forecast not available" />
+                <img v-if="period" class="img-fluid"
                     v-bind:src="'http://www.lamma.rete.toscana.it/models/' + $route.params.model + '/last/mwp.' + area + '.' + $route.params.tick + '.png'"
-                    alt="Image not available" />
-            </div>
-            <div class="col-md-6" v-if="$route.params.model === 'ww3lrecm'">
-                <img v-if="!gust" class="img-fluid mx-auto d-block"
+                    alt="Wave period forecast not available" />
+            </figure>
+            <figure class="card-panel map-card">
+                <figcaption><i class="bi bi-wind"></i> {{ gust ? 'Wind gusts' : 'Wind 10 m' }}{{ $route.params.model === 'ww3hrecm' ? ' · high resolution' : '' }}</figcaption>
+                <img v-if="!gust" class="img-fluid"
                     v-bind:src="'http://www.lamma.rete.toscana.it/models/' + $route.params.model + '/last/wind10.' + area + '.' + $route.params.tick + '.png'"
-                    alt="Image not available" />
-
-                <img v-if="gust" class="img-fluid mx-auto d-block"
+                    alt="Wind forecast not available" />
+                <img v-if="gust" class="img-fluid"
                     v-bind:src="'http://www.lamma.rete.toscana.it/models/' + $route.params.model + '/last/windgust.' + area + '.' + $route.params.tick + '.png'"
-                    alt="Image not available" />
-            </div>
-            <div class="col-md-6 offset-md-3" v-if="$route.params.model === 'ww3hrecm'">
-                <img v-if="!gust" class="img-fluid mx-auto d-block"
-                    v-bind:src="'http://www.lamma.rete.toscana.it/models/' + $route.params.model + '/last/wind10.' + area + '.' + $route.params.tick + '.png'"
-                    alt="Image not available" />
+                    alt="Wind gust forecast not available" />
+            </figure>
+        </section>
+        <p class="hint d-none d-md-block"><i class="bi bi-keyboard"></i> Shortcuts: <kbd>←</kbd> <kbd>→</kbd> step · <kbd>r</kbd> reset · <kbd>g</kbd> gust · <kbd>p</kbd> period · <kbd>z</kbd> zoom · <kbd>h</kbd> HR wind</p>
 
-                <img v-if="gust" class="img-fluid mx-auto d-block"
-                    v-bind:src="'http://www.lamma.rete.toscana.it/models/' + $route.params.model + '/last/windgust.' + area + '.' + $route.params.tick + '.png'"
-                    alt="Image not available" />
-            </div>
-        </div>
-        <div class="row">
-            <div class="col">
-                <nav aria-label="Page navigation">
-                    <ul class="pagination justify-content-center">
-                        <li class="page-item" v-bind:class="{disabled: $route.params.tick <= 12}"><button type="button"
-                                class="page-link" v-on:click="step(-12)">&lt;&lt;</button></li>
-                        <li class="page-item" v-bind:class="{disabled: $route.params.tick <= 6}"><button type="button"
-                                class="page-link" v-on:click="step(-6)">&lt;</button></li>
-                        <li class="page-item" v-bind:class="{disabled: $route.params.tick <= 1}"><button type="button"
-                                class="page-link" v-on:click="step(-1)">Previous</button></li>
-                        <li class="page-item"><button type="button" class="page-link"
-                                v-on:click="$router.push('1')">Reset</button></li>
-                        <li class="page-item"><button type="button" class="page-link" v-on:click="step(1)">Next</button>
-                        </li>
-                        <li class="page-item"><button type="button" class="page-link" v-on:click="step(6)">&gt;</button>
-                        </li>
-                        <li class="page-item"><button type="button" class="page-link"
-                                v-on:click="step(12)">&gt;&gt;</button></li>
-                    </ul>
-                </nav>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col">
-                <div class="text-center">
-                    <button v-if="$route.params.model === 'ww3lrecm'" type="button" class="btn btn-secondary"
-                        v-on:click="swap_model()">Wind HR</button>
-                    <button v-if="$route.params.model === 'ww3hrecm'" type="button" class="btn btn-primary"
-                        v-on:click="swap_model()">Wind HR</button>
-
-                    <button v-if="!period && $route.params.model === 'ww3lrecm'" type="button" class="btn btn-secondary"
-                        v-on:click="toggle_period()">Period</button>
-                    <button v-if="period && $route.params.model === 'ww3lrecm'" type="button" class="btn btn-primary"
-                        v-on:click="toggle_period()">Period</button>
-
-                    <button v-if="!gust" type="button" class="btn btn-secondary"
-                        v-on:click="toggle_gust()">Gust</button>
-                    <button v-if="gust" type="button" class="btn btn-primary" v-on:click="toggle_gust()">Gust</button>
-
-                    <button v-if="!zoom && $route.params.model === 'ww3lrecm'" type="button" class="btn btn-secondary"
-                        v-on:click="toggle_zoom()">Zoom
-                        in</button>
-                    <button v-if="zoom && $route.params.model === 'ww3lrecm'" type="button" class="btn btn-primary"
-                        v-on:click="toggle_zoom()">Zoom
-                        in</button>
-                </div>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col">
-                <div>Images provided by <a target="_blank"
-                        href="http://www.lamma.rete.toscana.it/meteo/modelli/vento-e-mare">LaMMA sea and wind
-                        models</a>.
-                </div>
-                <div>
-                    For suggestions and problems, drop a message to <span class="rewind">ti.orebil _ta_ nnamerdna</span>
-                </div>
-            </div>
-        </div>
+        <h2 class="section-title"><i class="bi bi-geo-alt"></i> Spot forecasts</h2>
         <div class="row">
             <div class="col">
                 <div class="accordion" id="accordion">
@@ -379,7 +342,11 @@
                 </div>
             </div>
         </div>
-    </div>
+    </main>
+    <footer class="app-footer container-xxl">
+        <div>Images provided by <a target="_blank" href="http://www.lamma.rete.toscana.it/meteo/modelli/vento-e-mare">LaMMA sea and wind models</a>. Spot forecasts by <a target="_blank" href="https://www.windguru.cz">Windguru</a>.</div>
+        <div>For suggestions and problems, drop a message to <span class="rewind">ti.orebil _ta_ nnamerdna</span></div>
+    </footer>
     <script>
         (function (window, document) {
             var loader = function () {
@@ -500,12 +467,6 @@
             window.addEventListener ? window.addEventListener("load", loader, false) : window.attachEvent("onload", loader);
         })(window, document);
     </script>
-    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"
-        integrity="sha384-DfXdz2htPH0lsSSs5nCTpuj/zy4C+OGpamoFVy38MVBnE+IbbVYUew+OrCXaRkfj"
-        crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.3/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-ho+j7jyWK8fNQe+A12Hb8AhRq26LrZ/JpcUGGOn+Y7RsweNrtN/tE3MoK7ZeZDyx"
-        crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/vue@2"></script>
     <script src="https://unpkg.com/vue-router@2.0.0/dist/vue-router.js"></script>
     <script src="./js/app.js"></script>
