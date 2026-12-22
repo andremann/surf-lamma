@@ -12,7 +12,7 @@ const LIVE_LINKS = [
     { name: 'Calambrone', has: ['station', 'webcam'], at: [43.5947, 10.2974], windguru: 48998, url: 'https://www.citysurf.it/it/meteo/centralina-meteo-calambrone/' },
     { name: 'Livorno', has: ['station', 'webcam'], spot: '3P', url: 'https://www.livornometeo.it' },
     { name: 'Tre ponti', has: ['station'], spot: '3P', url: 'https://app.weathercloud.net/d3336517576#wind' },
-    { name: 'Antignano', has: ['webcam'], at: [43.4962, 10.3264], windguru: false, url: 'https://rtsp.me/embed/NtednNTh/' },
+    { name: 'Antignano', has: ['webcam'], at: [43.4964, 10.3227], windguru: false, url: 'https://rtsp.me/embed/NtednNTh/' },
     // { name: 'CV Antignano', has: ['webcam'], url: 'https://www.cvantignano.it/web/webcam-antignano-livorno.html' },
     { name: 'Hotel Rex', has: ['webcam'], at: [43.4885, 10.3292], windguru: false, url: 'https://webcamlivornomare.it' },
     { name: 'Calignaia', has: ['station', 'webcam'], at: [43.4651, 10.3483], windguru: false, url: 'https://stazioni4.soluzionimeteo.it/livorno/indexDesktop.php' },

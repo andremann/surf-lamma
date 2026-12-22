@@ -69,7 +69,7 @@ Vue.component('lamma-crop', {
         const utc = new Date().getUTCHours();
         const hours = utc >= 21 ? utc - 12 : utc + 12;
         return {
-            tick: hours + 1, last: LAMMA_STEPS, layer: 'wind10', error: false,
+            tick: hours + 1, start: hours + 1, last: LAMMA_STEPS, layer: 'wind10', error: false,
             layers: [{ id: 'wind10', label: 'Wind' }, { id: 'windgust', label: 'Gusts' }, { id: 'swh', label: 'Wave height' }, { id: 'mwp', label: 'Period' }]
         };
     },
@@ -85,8 +85,12 @@ Vue.component('lamma-crop', {
                 <p v-else role="status">This LaMMA map is not available. Try another hour.</p>
             </div>
             <div class="lamma-steps" role="group" aria-label="Forecast hour">
-                <button v-for="n in [-6, -1, 1, 6]" v-bind:key="n" type="button" v-bind:disabled="tick + n < 1 || tick + n > last"
-                    v-on:click="tick += n">{{ n > 0 ? '+' : '−' }}{{ Math.abs(n) }} h</button>
+                <template v-for="n in [-6, -1, 0, 1, 6]">
+                    <button v-if="n" v-bind:key="n" type="button" v-bind:disabled="tick + n < 1 || tick + n > last"
+                        v-on:click="tick += n">{{ n > 0 ? '+' : '−' }}{{ Math.abs(n) }} h</button>
+                    <button v-else key="reset" type="button" v-bind:disabled="tick === start" v-on:click="tick = start"
+                        title="Back to about now">Reset</button>
+                </template>
             </div>
             <p class="spot-note">Times on the map are UTC. <a v-bind:href="src" target="_blank" rel="noopener">Full map and colour scale</a>,
                 from <a href="https://www.lamma.toscana.it/" target="_blank" rel="noopener">Consorzio LaMMA</a>.</p>
