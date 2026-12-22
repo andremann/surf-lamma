@@ -1,4 +1,5 @@
 const LAMMA_URL = 'http://www.lamma.rete.toscana.it/models/';
+const LAMMA_HR_ZOOM_URL = 'https://www.lamma.toscana.it/models/';
 
 const router = new VueRouter({
     routes: [
@@ -55,7 +56,7 @@ var app = new Vue({
             return this.model === 'ww3hrecm';
         },
         area() {
-            if (this.hr) return 'AA';
+            if (this.hr) return this.zoom ? 'A' : 'AA';
             return this.zoom ? 'M' : 'A';
         },
         maps() {
@@ -73,11 +74,12 @@ var app = new Vue({
             if (event.key === 'r') this.go(1);
             if (event.key === 'g') this.toggle_gust();
             if (event.key === 'p' && !this.hr) this.toggle_period();
-            if (event.key === 'z' && !this.hr) this.toggle_zoom();
+            if (event.key === 'z') this.toggle_zoom();
             if (event.key === 'h') this.swap_model();
         },
         map_url(layer, tick) {
-            return LAMMA_URL + this.model + '/last/' + layer + '.' + this.area + '.' + tick + '.png';
+            const base = this.hr && this.zoom ? LAMMA_HR_ZOOM_URL : LAMMA_URL;
+            return base + this.model + '/last/' + layer + '.' + this.area + '.' + tick + '.png';
         },
         go(tick) {
             this.$router.push('/model/' + this.model + '/tick/' + Math.max(1, tick));
