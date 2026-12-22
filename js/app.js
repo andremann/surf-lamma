@@ -62,7 +62,7 @@ var app = new Vue({
         maps() {
             const wind = this.gust ? {title: 'Wind gusts', layer: 'windgust'} : {title: 'Wind at 10 m', layer: 'wind10'};
             const waves = this.period ? {title: 'Wave period', layer: 'mwp'} : {title: 'Wave height', layer: 'swh'};
-            return this.hr ? [wind] : [waves, wind];
+            return [wind, waves];
         }
     },
     methods: {
@@ -73,7 +73,7 @@ var app = new Vue({
             if (event.key === 'ArrowLeft') this.step(-1);
             if (event.key === 'r') this.go(1);
             if (event.key === 'g') this.toggle_gust();
-            if (event.key === 'p' && !this.hr) this.toggle_period();
+            if (event.key === 'p') this.toggle_period();
             if (event.key === 'z') this.toggle_zoom();
             if (event.key === 'h') this.swap_model();
         },

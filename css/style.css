@@ -55,9 +55,8 @@ a:hover { color: var(--mark); }
 .maps .loading img { opacity: .45; }
 .maps .error img { display: none; }
 .maps .error p { margin: 0; padding: 4rem 1rem; background: var(--water); text-align: center; }
-.maps.single { max-width: 50rem; margin-inline: auto; }
 @media (min-width: 768px) {
-  .maps:not(.single) { grid-template-columns: 1fr 1fr; }
+  .maps { grid-template-columns: 1fr 1fr; }
 }
 
 /* Map controls and Retry buttons */

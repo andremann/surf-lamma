@@ -42,7 +42,7 @@
     </nav>
     <main class="container-fluid" id="lamma-surf">
         <section aria-label="LaMMA maps">
-            <div class="maps" v-bind:class="{single: maps.length === 1}">
+            <div class="maps">
                 <forecast-map v-for="(map, i) in maps" v-bind:key="i" v-bind:title="map.title"
                     v-bind:src="map_url(map.layer, tick)" v-bind:next="map_url(map.layer, tick + 1)"></forecast-map>
             </div>
@@ -59,10 +59,10 @@
                     <button type="button" v-on:click="step(12)" aria-label="Forward 12 steps">+12</button>
                 </div>
                 <div class="layers" role="group" aria-label="Map options">
-                    <button type="button" v-bind:aria-pressed="String(hr)" v-on:click="swap_model()" title="Shortcut: h">Wind HR</button>
+                    <button type="button" v-bind:aria-pressed="String(hr)" v-on:click="swap_model()" title="Shortcut: h">HR</button>
                     <button type="button" v-bind:aria-pressed="String(gust)" v-on:click="toggle_gust()" title="Shortcut: g">Gust</button>
-                    <button v-if="!hr" key="period" type="button" v-bind:aria-pressed="String(period)" v-on:click="toggle_period()" title="Shortcut: p">Period</button>
-                    <button key="zoom" type="button" v-bind:aria-pressed="String(zoom)" v-on:click="toggle_zoom()" title="Shortcut: z">Zoom in</button>
+                    <button type="button" v-bind:aria-pressed="String(period)" v-on:click="toggle_period()" title="Shortcut: p">Period</button>
+                    <button type="button" v-bind:aria-pressed="String(zoom)" v-on:click="toggle_zoom()" title="Shortcut: z">Zoom in</button>
                 </div>
             </div>
         </section>
