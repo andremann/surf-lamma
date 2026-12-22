@@ -67,5 +67,9 @@
 .lamma-scale b { display: block; width: 2rem; margin-left: -1rem; font-size: .68rem; font-weight: 400; line-height: 1.5; text-align: center; }
 .lamma-scale .unit { margin-left: 0; color: var(--quiet); text-align: left; }
 .lamma-steps { display: flex; gap: .5rem; margin-block: .5rem; }
-.lamma-steps button { flex: 1; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .25rem; background: #fff; color: var(--ink); }
+.lamma-steps button { flex: 1; padding-inline: .25rem; white-space: nowrap; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .25rem; background: #fff; color: var(--ink); }
+@media (max-width: 349.98px) {
+  .lamma-steps { gap: .25rem; }
+  .lamma-steps .now { min-width: 5.5rem; }
+}
 .lamma-steps button:disabled { color: #8fa3ae; }

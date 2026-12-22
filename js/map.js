@@ -78,7 +78,7 @@ Vue.component('lamma-crop', {
     data() {
         const start = lammaNow();
         return {
-            tick: start, start: start, last: LAMMA_STEPS, layer: 'wind10', error: false,
+            run: lammaRun(), tick: start, start: start, last: LAMMA_STEPS, layer: 'wind10', error: false,
             layers: [{ id: 'wind10', label: 'Wind' }, { id: 'windgust', label: 'Gusts' }, { id: 'swh', label: 'Wave height' }, { id: 'mwp', label: 'Period' }]
         };
     },
@@ -100,16 +100,18 @@ Vue.component('lamma-crop', {
                 <template v-for="n in [-6, -1, 0, 1, 6]">
                     <button v-if="n" v-bind:key="n" type="button" v-bind:disabled="tick + n < 1 || tick + n > last"
                         v-on:click="tick += n">{{ n > 0 ? '+' : '−' }}{{ Math.abs(n) }} h</button>
-                    <button v-else key="reset" type="button" v-bind:disabled="tick === start" v-on:click="tick = start"
-                        title="Back to about now">Reset</button>
+                    <button v-else key="reset" type="button" class="now" v-bind:disabled="tick === start" v-on:click="tick = start"
+                        title="Italian time. Back to about now"><span>{{ time.day }}</span> <strong>{{ time.hour }}<i v-if="tick !== start"
+                        class="bi bi-arrow-counterclockwise" role="img" aria-label="Back to about now"></i></strong></button>
                 </template>
             </div>
-            <p class="spot-note">Times on the map are UTC. <a v-bind:href="src" target="_blank" rel="noopener">Full map</a>,
+            <p class="spot-note">The map says the time in UTC, the button in Italian time. <a v-bind:href="src" target="_blank" rel="noopener">Full map</a>,
                 from <a href="https://www.lamma.toscana.it/" target="_blank" rel="noopener">Consorzio LaMMA</a>.</p>
         </div>`,
     computed: {
         area() { return LAMMA_AREAS.find(area => this.at[0] >= area.south); },
         src() { return LAMMA + this.layer + '.' + this.area.id + '.' + this.tick + '.png'; },
+        time() { return lammaTime(this.run, this.tick); },
         scale() { return LAMMA_SCALES[this.layer]; },
         crop() {
             const x = this.area.x0 + (this.at[1] - this.area.lon) * LAMMA_PX.lon;

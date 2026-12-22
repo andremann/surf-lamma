@@ -106,12 +106,12 @@ a:hover { color: var(--mark); }
   background: var(--water);
 }
 .controls .main { min-width: 3.5rem; }
-.controls .now { min-width: 6.5rem; font-variant-numeric: tabular-nums; line-height: 1.25; white-space: nowrap; }
-.controls .now:disabled { color: var(--ink); }
-.controls .now strong { display: block; font-size: .9rem; color: var(--sea); }
-.controls .now i { margin-left: .3rem; }
+:is(.controls, .lamma-steps) .now { min-width: 6.5rem; font-variant-numeric: tabular-nums; line-height: 1.25; white-space: nowrap; }
+:is(.controls, .lamma-steps) .now:disabled { color: var(--ink); }
+:is(.controls, .lamma-steps) .now strong { display: block; font-size: .9rem; color: var(--sea); }
+:is(.controls, .lamma-steps) .now i { margin-left: .3rem; }
 .controls .main { color: var(--sea); }
-.controls .now span { font-size: .75rem; color: var(--quiet); }
+:is(.controls, .lamma-steps) .now span { font-size: .75rem; color: var(--quiet); }
 @media (max-width: 575.98px) {
   .stepper, .layers { width: 100%; }
   .stepper button, .layers button { flex: 1 1 auto; min-width: 0; padding-inline: .25rem; }
