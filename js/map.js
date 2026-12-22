@@ -59,6 +59,18 @@ const LAMMA_AREAS = [
 const LAMMA_PX = { lon: 547, lat: 657 };
 const LAMMA_FRAME = { left: 38, right: 764, top: 41, bottom: 617 };
 const LAMMA_STEPS = 85; // hourly
+// The scales printed on the right of LaMMA's images, which the crop leaves out:
+// the first colour is below the first value, then each colour starts at its value.
+const LAMMA_SCALES = {
+    wind10: { unit: 'kt', values: [1, 3, 6, 10, 16, 21, 27, 33, 40, 47, 55, 63],
+        colors: ['#fff', '#f0ffff', '#a9dce7', '#50a5f5', '#00d278', '#00a000', '#e11400', '#a50000', '#f0f', '#ffaaff', '#ff9600', '#f96401', '#969696'] },
+    windgust: { unit: 'kt', values: [6, 10, 16, 21, 27, 33, 40, 47, 55, 63],
+        colors: ['#f5ffff', '#50a5f5', '#00d278', '#00a000', '#e11400', '#a50000', '#f0f', '#ffaaff', '#ff9600', '#f96401', '#969696'] },
+    swh: { unit: 'm', values: [.1, .3, .5, .8, 1.25, 1.6, 2, 2.5, 3, 4, 5, 6, 7, 8, 9],
+        colors: ['#01ff84', '#0ff', '#0dd', '#6363ff', '#0000e1', '#840094', '#b5199d', '#d464c3', '#ce0000', '#f00', '#ffc300', '#fff05a', '#d3d3d3', '#bababa', '#a0a0a0', '#5b5b5b'] },
+    mwp: { unit: 's', values: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+        colors: ['#00ce7b', '#0a0', '#7bce00', '#ffce00', '#ff6d00', '#dc0000', '#a00000', '#dc84d1', '#b5199d', '#640078', '#dcdcdc', '#aaa', '#6e6e6e', '#464646'] }
+};
 const CROP = { width: 300, height: 240 };
 
 Vue.component('lamma-crop', {
@@ -84,6 +96,9 @@ Vue.component('lamma-crop', {
                 <span v-if="!error" class="lamma-pin" v-bind:style="crop.pin"></span>
                 <p v-else role="status">This LaMMA map is not available. Try another hour.</p>
             </div>
+            <div v-if="!error" class="lamma-scale" role="img" v-bind:aria-label="'Colour scale in ' + scale.unit + ', from ' + scale.values[0] + ' to ' + scale.values[scale.values.length - 1]">
+                <span v-for="(color, i) in scale.colors" v-bind:key="layer + i"><i v-bind:style="{background: color}"></i><b v-if="i">{{ scale.values[i - 1] }}</b><b v-else class="unit">{{ scale.unit }}</b></span>
+            </div>
             <div class="lamma-steps" role="group" aria-label="Forecast hour">
                 <template v-for="n in [-6, -1, 0, 1, 6]">
                     <button v-if="n" v-bind:key="n" type="button" v-bind:disabled="tick + n < 1 || tick + n > last"
@@ -92,12 +107,13 @@ Vue.component('lamma-crop', {
                         title="Back to about now">Reset</button>
                 </template>
             </div>
-            <p class="spot-note">Times on the map are UTC. <a v-bind:href="src" target="_blank" rel="noopener">Full map and colour scale</a>,
+            <p class="spot-note">Times on the map are UTC. <a v-bind:href="src" target="_blank" rel="noopener">Full map</a>,
                 from <a href="https://www.lamma.toscana.it/" target="_blank" rel="noopener">Consorzio LaMMA</a>.</p>
         </div>`,
     computed: {
         area() { return LAMMA_AREAS.find(area => this.at[0] >= area.south); },
         src() { return LAMMA + this.layer + '.' + this.area.id + '.' + this.tick + '.png'; },
+        scale() { return LAMMA_SCALES[this.layer]; },
         crop() {
             const x = this.area.x0 + (this.at[1] - this.area.lon) * LAMMA_PX.lon;
             const y = this.area.y0 + (this.area.lat - this.at[0]) * LAMMA_PX.lat;
