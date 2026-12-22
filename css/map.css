@@ -1,12 +1,15 @@
 /* The spot map page: map and panel side by side, stacked on a phone */
 .map-page .navbar { margin-bottom: 0; }
 #map { height: 45vh; isolation: isolate; background: var(--water); }
+/* The map makes room for the forecast once a spot is open */
+.place-open #map { height: 28vh; }
 .place-panel { padding: 1rem .75rem 2rem; }
 .place-panel h1 { margin-bottom: .5rem; font-size: 1.4rem; font-weight: 700; }
 @media (min-width: 768px) {
   .map-page { display: flex; flex-direction: column; height: 100vh; }
-  #spot-map { flex: 1; display: grid; grid-template-columns: 1fr minmax(27rem, 45%); min-height: 0; }
-  #map { height: 100%; }
+  #spot-map { flex: 1; display: grid; grid-template-columns: 1fr 24rem; min-height: 0; }
+  #spot-map.place-open { grid-template-columns: minmax(15rem, 28%) minmax(0, 1fr); }
+  #map, .place-open #map { height: 100%; }
   .place-panel { padding-inline: 1.25rem; overflow-y: auto; }
 }
 

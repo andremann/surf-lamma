@@ -41,7 +41,7 @@
             </ul>
         </div>
     </nav>
-    <main id="spot-map">
+    <main id="spot-map" v-bind:class="{'place-open': place}">
         <div id="map" role="region" aria-label="Map of the spots"></div>
         <section class="place-panel" ref="panel" aria-label="Spot details">
             <template v-if="!place">

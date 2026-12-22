@@ -128,9 +128,11 @@ new Vue({
         id(id, before) {
             this.load();
             [before, id].forEach(key => this.mark(key));
-            if (this.place) this.map.setView(this.place.at, Math.max(this.map.getZoom(), 12));
-            else this.map.fitBounds(this.bounds);
             this.$nextTick(() => {
+                // The map has a different size with a spot open, see map.css
+                this.map.invalidateSize({ pan: false });
+                if (this.place) this.map.setView(this.place.at, Math.max(this.map.getZoom(), 12));
+                else this.map.fitBounds(this.bounds);
                 this.$refs.panel.scrollTop = 0;
                 // On a phone the page scrolls, not the panel
                 if (this.place && this.$refs.panel.getBoundingClientRect().top < 0) this.$refs.panel.scrollIntoView();
