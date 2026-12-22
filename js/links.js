@@ -1,33 +1,35 @@
 // Live and Windy links, listed north to south. Live links make up the Live menu.
 // `spot` is an id from spots.js: the link then appears in that spot's panel.
+// `at` is the position on the map page, approximate, for links without a `spot`.
+// Links with the same position share a pin.
 // `has` says what a live page offers: 'webcam', 'station' (wind readings), or both.
 const LIVE_LINKS = [
-    { name: 'Tirrenia', has: ['webcam'], url: 'https://www.skylinewebcams.com/it/webcam/italia/toscana/pisa/spiaggia-tirrenia.html' },
-    { name: 'Calambrone', has: ['station', 'webcam'], url: 'https://www.citysurf.it/it/meteo/centralina-meteo-calambrone/' },
+    { name: 'Tirrenia', has: ['webcam'], at: [43.6275, 10.2895], url: 'https://www.skylinewebcams.com/it/webcam/italia/toscana/pisa/spiaggia-tirrenia.html' },
+    { name: 'Calambrone', has: ['station', 'webcam'], at: [43.5947, 10.2974], url: 'https://www.citysurf.it/it/meteo/centralina-meteo-calambrone/' },
     { name: 'Livorno', has: ['station', 'webcam'], spot: '3P', url: 'https://www.livornometeo.it' },
     { name: 'Tre ponti', has: ['station'], spot: '3P', url: 'https://app.weathercloud.net/d3336517576#wind' },
-    { name: 'Antignano', has: ['webcam'], url: 'https://rtsp.me/embed/NtednNTh/' },
+    { name: 'Antignano', has: ['webcam'], at: [43.4962, 10.3264], url: 'https://rtsp.me/embed/NtednNTh/' },
     // { name: 'CV Antignano', has: ['webcam'], url: 'https://www.cvantignano.it/web/webcam-antignano-livorno.html' },
-    { name: 'Hotel Rex', has: ['webcam'], url: 'https://webcamlivornomare.it' },
-    { name: 'Calignaia', has: ['station', 'webcam'], url: 'https://stazioni4.soluzionimeteo.it/livorno/indexDesktop.php' },
+    { name: 'Hotel Rex', has: ['webcam'], at: [43.4885, 10.3292], url: 'https://webcamlivornomare.it' },
+    { name: 'Calignaia', has: ['station', 'webcam'], at: [43.4651, 10.3483], url: 'https://stazioni4.soluzionimeteo.it/livorno/indexDesktop.php' },
     { name: 'Quercianella', has: ['webcam'], spot: 'Quercianella', url: 'https://www.bagnipaolieri.it/web/webcam.html' },
-    { name: 'Chioma', has: ['webcam'], url: 'https://www.porticciolodelchioma.com/web/webcam/' },
-    { name: 'Quercetano', has: ['webcam'], url: 'https://www.skylinewebcams.com/en/webcam/italia/toscana/livorno/castiglioncello-livorno.html' },
+    { name: 'Chioma', has: ['webcam'], at: [43.4482, 10.3789], url: 'https://www.porticciolodelchioma.com/web/webcam/' },
+    { name: 'Quercetano', has: ['webcam'], at: [43.4076, 10.4053], url: 'https://www.skylinewebcams.com/en/webcam/italia/toscana/livorno/castiglioncello-livorno.html' },
     { name: 'Lillatro', has: ['webcam'], spot: 'Lillatro', url: 'https://www.skylinewebcams.com/it/webcam/italia/toscana/livorno/rosignano-solvay.html' },
-    { name: 'Gorette Spot1', has: ['station', 'webcam'], url: 'https://spot1.it/stazione-meteo-cecina-mare/' },
-    { name: 'Rosignano', has: ['station', 'webcam'], url: 'https://www.rosignanometeo.it' },
+    { name: 'Gorette Spot1', has: ['station', 'webcam'], at: [43.3126, 10.4824], url: 'https://spot1.it/stazione-meteo-cecina-mare/' },
+    { name: 'Rosignano', has: ['station', 'webcam'], at: [43.3960, 10.4340], url: 'https://www.rosignanometeo.it' },
     { name: 'Donoratico', has: ['webcam'], spot: 'Donoratico', url: 'https://www.hoteliginepri.it/webcam' },
     { name: 'Donoratico 2', has: ['webcam'], spot: 'Donoratico', url: 'http://87.27.125.200:8080/video/mjpeg/stream2' },
     { name: 'San Vincenzo', has: ['webcam'], spot: 'Sanvi', url: 'https://www.whatsupcams.com/it/webcams/italia/toscana/san-vincenzo-it/bagno-venere-talani-livecam-san-vincenzo-livorno/' },
     { name: 'Baratti', has: ['webcam'], spot: 'Baratti', url: 'https://www.technostorm.it/webcambaratti/' },
-    { name: 'Salivoli 1', has: ['station', 'webcam'], url: 'https://oltreleali.org/meteo-salivoli/' },
-    { name: 'Salivoli 2', has: ['station'], url: 'http://tricse.altervista.org/template/indexDesktop.php' },
+    { name: 'Salivoli 1', has: ['station', 'webcam'], at: [42.9374, 10.5058], url: 'https://oltreleali.org/meteo-salivoli/' },
+    { name: 'Salivoli 2', has: ['station'], at: [42.9374, 10.5058], url: 'http://tricse.altervista.org/template/indexDesktop.php' },
     { name: 'Carbonifera', has: ['webcam'], spot: 'Carbonifera', url: 'https://www.pappasole.it/en/webcam-weather/' },
-    { name: 'Follonica', has: ['station'], url: 'https://gvlnifollonica.it/index.php?option=com_content&view=article&id=97&Itemid=72&lang=en&eprivacy=1' },
+    { name: 'Follonica', has: ['station'], at: [42.9190, 10.7570], url: 'https://gvlnifollonica.it/index.php?option=com_content&view=article&id=97&Itemid=72&lang=en&eprivacy=1' },
     { name: 'Punta ala', has: ['station', 'webcam'], spot: 'PuntaAla', url: 'https://www.marinadipuntala.com/meteo-e-webcam/' },
     { name: 'Castiglione', has: ['webcam'], spot: 'Castiglione', url: 'https://www.rivadelsole.it/it/webcam/webcam-spiaggia-villaggio.html' },
     { name: 'Castiglione porto', has: ['webcam'], spot: 'Castiglione', url: 'https://www.ivoplay.it/webcam/porto-castiglione-della-pescaia/' },
-    { name: 'Marina di Grosseto', has: ['webcam'], url: 'https://www.kitesangelsbeach.it/it/live-on-beach/#top' }
+    { name: 'Marina di Grosseto', has: ['webcam'], at: [42.7357, 10.9538], url: 'https://www.kitesangelsbeach.it/it/live-on-beach/#top' }
 ];
 
 const WINDY_LINKS = [

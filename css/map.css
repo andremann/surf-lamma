@@ -1,0 +1,60 @@
+/* The spot map page: map and panel side by side, stacked on a phone */
+.map-page .navbar { margin-bottom: 0; }
+#map { height: 45vh; isolation: isolate; background: var(--water); }
+.place-panel { padding: 1rem .75rem 2rem; }
+.place-panel h1 { margin-bottom: .5rem; font-size: 1.4rem; font-weight: 700; }
+@media (min-width: 768px) {
+  .map-page { display: flex; flex-direction: column; height: 100vh; }
+  #spot-map { flex: 1; display: grid; grid-template-columns: 1fr minmax(27rem, 45%); min-height: 0; }
+  #map { height: 100%; }
+  .place-panel { padding-inline: 1.25rem; overflow-y: auto; }
+}
+
+.pin {
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--sea);
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(18, 48, 63, .5);
+}
+.far .pin { width: 16px !important; height: 16px !important; margin: -8px 0 0 -8px !important; }
+.far .pin i { display: none; }
+.pin:hover, .pin.open { background: var(--mark); z-index: 1000 !important; }
+
+.place-list, .live-list { margin: .75rem 0; padding: 0; list-style: none; }
+.place-list button, .live-list a {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 .25rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+}
+.place-list button { justify-content: space-between; }
+.place-list button:hover, .live-list a:hover { background: var(--water); }
+.live-list span:not(.live-icons) { flex: 1; }
+.place-panel .back, .place-panel .link { padding: 0; border: 0; background: none; color: var(--sea); }
+.place-panel .back { min-height: 2.75rem; }
+.place-panel .link { text-decoration: underline; }
+
+.windguru { margin-block: .75rem; overflow-x: auto; }
+
+.lamma { max-width: 32rem; margin-top: .75rem; }
+/* The strip of the LaMMA image that says which hour it is for */
+.lamma-time { position: relative; height: 20px; margin-block: .75rem .25rem; overflow: hidden; }
+.lamma-time img { position: absolute; left: -37px; top: -18px; max-width: none; }
+.lamma-crop { position: relative; aspect-ratio: 5 / 4; overflow: hidden; background: var(--water); }
+.lamma-crop img { position: absolute; max-width: none; }
+.lamma-crop p { padding: 4rem 1rem; text-align: center; }
+.lamma-pin { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 3px solid var(--mark); border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
+.lamma-steps { display: flex; gap: .5rem; margin-block: .5rem; }
+.lamma-steps button { flex: 1; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .25rem; background: #fff; color: var(--ink); }
+.lamma-steps button:disabled { color: #8fa3ae; }

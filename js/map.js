@@ -1,0 +1,187 @@
+// The spot map: a pin for each spot in spots.js, plus one for each live link in
+// links.js that does not belong to a spot. The open place is kept in the
+// address (map.html#Baratti), so it can be shared.
+const PLACES = SPOTS.map(spot => ({
+    id: spot.id,
+    name: spot.name,
+    at: spot.at,
+    live: LIVE_LINKS.filter(link => link.spot === spot.id),
+    more: [{ label: 'Windguru', url: 'https://www.windguru.cz/' + spot.widgets[0].spot }]
+        .concat(WINDY_LINKS.filter(link => link.spot === spot.id).map(link => ({ label: 'Windy', url: link.url })))
+}));
+
+LIVE_LINKS.filter(link => link.at).forEach(link => {
+    const same = PLACES.find(place => String(place.at) === String(link.at));
+    if (same) same.live.push(link);
+    else PLACES.push({ id: link.name.replace(/\W+/g, '-'), name: link.name.replace(/ \d+$/, ''), at: link.at, live: [link], more: [] });
+});
+
+PLACES.forEach(place => {
+    place.has = ['station', 'webcam'].filter(kind => place.live.some(link => link.has.includes(kind)));
+});
+// Approximate, in km: enough to compare places along this coast
+function distance(a, b) {
+    return 111 * Math.hypot(a[0] - b[0], (a[1] - b[1]) * .73);
+}
+
+// Every place gets the Windguru forecasts of its own spot, or of the nearest one
+PLACES.forEach(place => {
+    const position = spot => spot.forecastAt || spot.at;
+    const own = SPOTS.find(spot => spot.id === place.id);
+    const spot = own || SPOTS.slice().sort((a, b) => distance(position(a), place.at) - distance(position(b), place.at))[0];
+    const [wgWidget, aromeWidget] = spot.widgets;
+    place.widgets = [wgWidget, gfs(wgWidget.spot), ecmwf(wgWidget.spot), aromeWidget];
+    const km = Math.round(distance(position(spot), place.at));
+    if (own) place.note = own.note;
+    else if (km >= 1) place.note = 'This Windguru forecast is for ' + spot.name + ', about ' + km + ' km away.';
+});
+PLACES.sort((a, b) => b.at[0] - a.at[0]); // north to south
+
+// LaMMA publishes images only, so this shows the part of its 1.5 km map around
+// the spot. x0/y0 is the pixel of the reference lon/lat on each 850x657 image;
+// the scale is the same on all three.
+const LAMMA = 'https://www.lamma.toscana.it/models/ww3hrecm/last/';
+const LAMMA_AREAS = [
+    { id: 'A', south: 43.36, lon: 9.2, lat: 44.2, x0: 37, y0: 39.5 },
+    { id: 'B', south: 42.99, lon: 9.4, lat: 43.3, x0: 37, y0: 92 },
+    { id: 'C', south: -90, lon: 10, lat: 43, x0: 53.5, y0: 39.5 }
+];
+const LAMMA_PX = { lon: 547, lat: 657 };
+const LAMMA_FRAME = { left: 38, right: 764, top: 41, bottom: 617 };
+const LAMMA_STEPS = 85; // hourly
+const CROP = { width: 300, height: 240 };
+
+Vue.component('lamma-crop', {
+    props: ['at', 'name'],
+    data() {
+        // Start from about now. The 12 UTC run seems to come out around 21 UTC; if
+        // that changes only the starting step is off, as the time shown is the image's own.
+        const utc = new Date().getUTCHours();
+        const hours = utc >= 21 ? utc - 12 : utc + 12;
+        return {
+            tick: hours + 1, last: LAMMA_STEPS, layer: 'wind10', error: false,
+            layers: [{ id: 'wind10', label: 'Wind' }, { id: 'windgust', label: 'Gusts' }, { id: 'swh', label: 'Wave height' }, { id: 'mwp', label: 'Period' }]
+        };
+    },
+    template: `
+        <div class="lamma">
+            <div class="widget-switch" role="group" aria-label="LaMMA map">
+                <button v-for="l in layers" v-bind:key="l.id" type="button" v-bind:aria-pressed="String(layer === l.id)" v-on:click="layer = l.id">{{ l.label }}</button>
+            </div>
+            <div class="lamma-time"><img v-bind:src="src" alt="" v-show="!error"></div>
+            <div class="lamma-crop">
+                <img v-bind:src="src" v-bind:style="crop.image" v-bind:alt="'LaMMA map around ' + name" v-show="!error" v-on:load="error = false" v-on:error="error = true">
+                <span v-if="!error" class="lamma-pin" v-bind:style="crop.pin"></span>
+                <p v-else role="status">This LaMMA map is not available. Try another hour.</p>
+            </div>
+            <div class="lamma-steps" role="group" aria-label="Forecast hour">
+                <button v-for="n in [-6, -1, 1, 6]" v-bind:key="n" type="button" v-bind:disabled="tick + n < 1 || tick + n > last"
+                    v-on:click="tick += n">{{ n > 0 ? '+' : '−' }}{{ Math.abs(n) }} h</button>
+            </div>
+            <p class="spot-note">Times on the map are UTC. <a v-bind:href="src" target="_blank" rel="noopener">Full map and colour scale</a>,
+                from <a href="https://www.lamma.toscana.it/" target="_blank" rel="noopener">Consorzio LaMMA</a>.</p>
+        </div>`,
+    computed: {
+        area() { return LAMMA_AREAS.find(area => this.at[0] >= area.south); },
+        src() { return LAMMA + this.layer + '.' + this.area.id + '.' + this.tick + '.png'; },
+        crop() {
+            const x = this.area.x0 + (this.at[1] - this.area.lon) * LAMMA_PX.lon;
+            const y = this.area.y0 + (this.area.lat - this.at[0]) * LAMMA_PX.lat;
+            const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+            // More sea than land: the spot sits right of centre
+            const left = clamp(x - CROP.width * .65, LAMMA_FRAME.left, LAMMA_FRAME.right - CROP.width);
+            const top = clamp(y - CROP.height / 2, LAMMA_FRAME.top, LAMMA_FRAME.bottom - CROP.height);
+            const percent = value => (value * 100).toFixed(2) + '%';
+            return {
+                image: { width: percent(850 / CROP.width), left: percent(-left / CROP.width), top: percent(-top / CROP.height) },
+                pin: { left: percent((x - left) / CROP.width), top: percent((y - top) / CROP.height) }
+            };
+        }
+    }
+});
+
+new Vue({ el: '#site-menu', data: { live: LIVE_LINKS } });
+
+new Vue({
+    el: '#spot-map',
+    data: {
+        id: null,
+        tab: 'WG', // the label of a Windguru widget, or LaMMA
+        tabs: ['WG', 'GFS', 'ECMWF', 'AROME-HD', 'LaMMA'],
+        filter: 'all',
+        filters: [{ id: 'all', label: 'All' }, { id: 'webcam', label: 'Webcam' }, { id: 'station', label: 'Wind station' }]
+    },
+    computed: {
+        place() { return PLACES.find(place => place.id === this.id); },
+        visible() { return PLACES.filter(place => this.filter === 'all' || place.has.includes(this.filter)); },
+        nearest() {
+            const away = place => distance(place.at, this.place.at);
+            return PLACES.filter(place => place.live.length).sort((a, b) => away(a) - away(b))[0];
+        },
+        widget() {
+            return this.place.widgets.find(widget => widget.label === this.tab);
+        }
+    },
+    watch: {
+        visible() { this.draw(); },
+        tab() { this.load(); },
+        id(id, before) {
+            this.load();
+            [before, id].forEach(key => this.mark(key));
+            if (this.place) this.map.setView(this.place.at, Math.max(this.map.getZoom(), 12));
+            else this.map.fitBounds(this.bounds);
+            this.$nextTick(() => {
+                this.$refs.panel.scrollTop = 0;
+                // On a phone the page scrolls, not the panel
+                if (this.place && this.$refs.panel.getBoundingClientRect().top < 0) this.$refs.panel.scrollIntoView();
+            });
+        }
+    },
+    methods: {
+        // forecast-widget waits to be told to load
+        load() {
+            this.$nextTick(() => { if (this.$refs.widget) this.$refs.widget.load(); });
+        },
+        offers(link) {
+            return link.has.map(kind => kind === 'webcam' ? 'webcam' : 'wind station').join(' and ');
+        },
+        open(id) { location.hash = id || ''; },
+        read() {
+            const id = decodeURIComponent(location.hash.slice(1));
+            this.id = PLACES.some(place => place.id === id) ? id : null;
+        },
+        mark(id) {
+            const pin = this.pins[id];
+            if (pin && pin.getElement()) pin.getElement().classList.toggle('open', id === this.id);
+        },
+        draw() {
+            PLACES.forEach(place => this.pins[place.id][this.visible.includes(place) ? 'addTo' : 'removeFrom'](this.map));
+            this.mark(this.id);
+        }
+    },
+    mounted() {
+        this.bounds = L.latLngBounds(PLACES.map(place => place.at)).pad(.05);
+        this.map = L.map('map');
+        // Pins shrink to dots when zoomed out, or they would cover each other
+        this.map.on('zoomend', () => {
+            this.map.getContainer().classList.toggle('far', this.map.getZoom() < 11);
+        });
+        this.map.fitBounds(this.bounds);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(this.map);
+        this.pins = {};
+        PLACES.forEach(place => {
+            const icon = place.has.includes('webcam') ? 'webcam' : place.has.length ? 'graph-up' : 'water';
+            this.pins[place.id] = L.marker(place.at, {
+                title: place.name,
+                alt: place.name,
+                icon: L.divIcon({ className: 'pin', html: '<i class="bi bi-' + icon + '" aria-hidden="true"></i>', iconSize: [30, 30] })
+            }).on('click', () => this.open(place.id));
+        });
+        this.draw();
+        window.addEventListener('hashchange', this.read);
+        this.read();
+    }
+});
