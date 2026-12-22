@@ -41,7 +41,8 @@
   text-align: left;
   text-decoration: none;
 }
-.place-list button { justify-content: space-between; }
+.place-list .name { flex: 1; }
+.place-list .live-icons { width: 2.4rem; text-align: right; }
 .place-list button:hover, .live-list a:hover { background: var(--water); }
 .live-list span:not(.live-icons) { flex: 1; }
 .place-panel .back, .place-panel .link { padding: 0; border: 0; background: none; color: var(--sea); }

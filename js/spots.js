@@ -58,13 +58,16 @@ const SPOTS = [
         ]
     },
     {
-        id: 'Lillatro', name: 'Lillatro', at: [43.3818, 10.4305], widgets: [
-            wg(49001),
-            aromeHd(49001)
+        id: 'Lillatro', name: 'Lillatro', at: [43.3818, 10.4305], forecastAt: [43.3572, 10.4443],
+        note: 'This Windguru forecast is for Vada, about 3 km away.',
+        widgets: [
+            // Same forecasts as Vada, so they need a uid of their own
+            Object.assign(wg(1354841), { uid: 'wg_fwdg_1354841_100_1740142617594' }),
+            Object.assign(aromeHd(1354841), { uid: 'wg_fwdg_1354841_52_1740142617594' })
         ]
     },
     {
-        id: 'Vada', name: 'Vada', at: [43.3390, 10.4550], widgets: [
+        id: 'Vada', name: 'Vada', at: [43.3572, 10.4443], widgets: [
             wg(1354841),
             aromeHd(1354841)
         ]
@@ -83,8 +86,7 @@ const SPOTS = [
     },
     {
         id: 'Sanvi', name: 'San Vincenzo', at: [43.0950, 10.5420], widgets: [
-            { label: 'WG', spot: 49006, model: 100, uid: 'wg_fwdg_49006_100_1740141738824' },
-            aromeHd(49006)
+            { label: 'WG', spot: 49006, model: 100, uid: 'wg_fwdg_49006_100_1740141738824' }
         ]
     },
     {
@@ -108,8 +110,7 @@ const SPOTS = [
     },
     {
         id: 'Puntone', name: 'Puntone', at: [42.8893, 10.7850], widgets: [
-            wg(1111129),
-            aromeHd(1111129)
+            wg(1111129)
         ]
     },
     {

@@ -46,6 +46,11 @@ a:hover { color: var(--mark); }
 .dropdown-item:hover, .dropdown-item:focus { background: var(--water); color: var(--ink); }
 .dropdown-item:active { background: var(--sea); color: #fff; }
 .live-icons { color: var(--sea); }
+.forecast-badges { display: inline-flex; gap: .25rem; }
+.forecast-badges span { padding: .1rem .4rem; border: 1px solid var(--sea); border-radius: .25rem; color: var(--sea); font-size: .7rem; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.forecast-badges .hd { background: var(--sea); color: #fff; }
+.accordion-button .forecast-badges { margin-inline: auto .75rem; }
+.accordion-item .accordion-button::after { margin-left: 0; }
 
 /* Maps */
 .maps { display: grid; gap: .75rem 1.5rem; }

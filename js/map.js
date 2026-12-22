@@ -26,14 +26,18 @@ function distance(a, b) {
 // Windguru spots to pick from: those in spots.js, and live links with their own number
 const FORECASTS = SPOTS.map(spot => ({ name: spot.name, at: spot.forecastAt || spot.at, spot: spot, widgets: spot.widgets }))
     .concat(LIVE_LINKS.filter(link => link.windguru).map(link => ({
-        name: link.name, at: link.at, widgets: [wg(link.windguru), aromeHd(link.windguru)]
+        name: link.name, at: link.at, widgets: link.arome === false ? [wg(link.windguru)] : [wg(link.windguru), aromeHd(link.windguru)]
     })));
 
-// Every place gets the Windguru forecasts of its own spot, or of the nearest one
+// Every place gets the Windguru forecasts of its own spot, or of the nearest
+// one, unless its link says not to
 PLACES.forEach(place => {
+    place.widgets = [];
+    if (place.live.some(link => link.windguru === false)) return;
     const own = FORECASTS.find(forecast => forecast.spot && forecast.spot.id === place.id);
     const forecast = own || FORECASTS.slice().sort((a, b) => distance(a.at, place.at) - distance(b.at, place.at))[0];
-    place.widgets = forecast.widgets;
+    const arome = place.live.every(link => link.arome !== false);
+    place.widgets = forecast.widgets.filter(widget => arome || widget.label !== 'AROME-HD');
     const km = Math.round(distance(forecast.at, place.at));
     if (own) place.note = own.spot.note;
     else if (km >= 1) place.note = 'This Windguru forecast is for ' + forecast.name + ', about ' + km + ' km away.';
@@ -109,8 +113,7 @@ new Vue({
     el: '#spot-map',
     data: {
         id: null,
-        tab: 'WG', // the label of a Windguru widget, or LaMMA
-        tabs: ['WG', 'AROME-HD', 'LaMMA'],
+        chosen: 'WG', // the label of a Windguru widget, or LaMMA
         filter: 'all',
         filters: [{ id: 'all', label: 'All' }, { id: 'webcam', label: 'Webcam' }, { id: 'station', label: 'Wind station' }]
     },
@@ -120,6 +123,13 @@ new Vue({
         nearest() {
             const away = place => distance(place.at, this.place.at);
             return PLACES.filter(place => place.live.length).sort((a, b) => away(a) - away(b))[0];
+        },
+        tabs() {
+            return this.place.widgets.map(widget => widget.label).concat('LaMMA');
+        },
+        // Not every place has every forecast
+        tab() {
+            return !this.place || this.tabs.includes(this.chosen) ? this.chosen : this.tabs[0];
         },
         widget() {
             return this.place.widgets.find(widget => widget.label === this.tab);

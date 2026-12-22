@@ -52,7 +52,7 @@
                 </div>
                 <ul class="place-list">
                     <li v-for="p in visible" v-bind:key="p.id">
-                        <button type="button" v-on:click="open(p.id)">{{ p.name }} <live-icons v-bind:has="p.has"></live-icons></button>
+                        <button type="button" v-on:click="open(p.id)"><span class="name">{{ p.name }}</span> <forecast-badges v-bind:widgets="p.widgets"></forecast-badges> <live-icons v-bind:has="p.has"></live-icons></button>
                     </li>
                 </ul>
                 <p class="spot-note">Know a webcam, a station or a spot that is missing? <a target="_blank" rel="noopener" href="https://github.com/andremann/surf-lamma"><i class="bi bi-github" aria-hidden="true"></i> Contribute on GitHub</a>.</p>
@@ -77,7 +77,7 @@
                     </li>
                 </ul>
                 <div class="widget-switch" role="group" aria-label="Forecast source">
-                    <button v-for="t in tabs" v-bind:key="t" type="button" v-bind:aria-pressed="String(tab === t)" v-on:click="tab = t">{{ t }}</button>
+                    <button v-for="t in tabs" v-bind:key="t" type="button" v-bind:aria-pressed="String(tab === t)" v-on:click="chosen = t">{{ t }}</button>
                 </div>
                 <div v-if="widget" class="windguru">
                     <p v-if="place.note" class="spot-note">{{ place.note }}</p>
