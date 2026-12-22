@@ -15,16 +15,17 @@ const WIND_SCALE = [[3, 255, 255, 255], [8, 150, 240, 240], [13, 100, 230, 120],
 const HEIGHT_SCALE = [[0, 255, 255, 255], [.5, 222, 230, 255], [1, 180, 198, 255], [2, 140, 160, 250], [3.5, 200, 130, 235]];
 const PERIOD_SCALE = [[3, 255, 255, 255], [6, 255, 236, 190], [9, 255, 200, 120], [13, 255, 145, 90]];
 
+// `short` is for phones, where the names would take half of the screen
 const PARAMETERS = [
-    { label: 'Wind speed', unit: 'knots', from: 'wind', field: 'wind_speed_10m', scale: WIND_SCALE },
-    { label: 'Wind gusts', unit: 'knots', from: 'wind', field: 'wind_gusts_10m', scale: WIND_SCALE },
-    { label: 'Wind direction', from: 'wind', field: 'wind_direction_10m', arrow: true },
-    { label: 'Wave height', unit: 'm', from: 'waves', field: 'wave_height', scale: HEIGHT_SCALE, digits: 1 },
-    { label: 'Wave period', unit: 's', from: 'waves', field: 'wave_period', scale: PERIOD_SCALE, needs: 'wave_height' },
-    { label: 'Wave direction', from: 'waves', field: 'wave_direction', arrow: true, needs: 'wave_height' },
-    { label: 'Swell height', unit: 'm', from: 'waves', field: 'swell_wave_height', scale: HEIGHT_SCALE, digits: 1 },
-    { label: 'Swell period', unit: 's', from: 'waves', field: 'swell_wave_period', scale: PERIOD_SCALE, needs: 'swell_wave_height' },
-    { label: 'Swell direction', from: 'waves', field: 'swell_wave_direction', arrow: true, needs: 'swell_wave_height' }
+    { label: 'Wind speed', short: 'Wind', unit: 'knots', shortUnit: 'kt', from: 'wind', field: 'wind_speed_10m', scale: WIND_SCALE },
+    { label: 'Wind gusts', short: 'Gusts', unit: 'knots', shortUnit: 'kt', from: 'wind', field: 'wind_gusts_10m', scale: WIND_SCALE },
+    { label: 'Wind direction', short: 'Dir.', from: 'wind', field: 'wind_direction_10m', arrow: true },
+    { label: 'Wave height', short: 'Waves', unit: 'm', from: 'waves', field: 'wave_height', scale: HEIGHT_SCALE, digits: 1 },
+    { label: 'Wave period', short: 'Period', unit: 's', from: 'waves', field: 'wave_period', scale: PERIOD_SCALE, needs: 'wave_height' },
+    { label: 'Wave direction', short: 'Dir.', from: 'waves', field: 'wave_direction', arrow: true, needs: 'wave_height' },
+    { label: 'Swell height', short: 'Swell', unit: 'm', from: 'waves', field: 'swell_wave_height', scale: HEIGHT_SCALE, digits: 1 },
+    { label: 'Swell period', short: 'Period', unit: 's', from: 'waves', field: 'swell_wave_period', scale: PERIOD_SCALE, needs: 'swell_wave_height' },
+    { label: 'Swell direction', short: 'Dir.', from: 'waves', field: 'swell_wave_direction', arrow: true, needs: 'swell_wave_height' }
 ];
 const COMPARE_DAYS = 7;
 const COMPARE_STEP = 1; // hours
@@ -123,16 +124,17 @@ Vue.component('model-compare', {
                         <thead><tr><th></th><th v-for="day in table.days" v-bind:key="day.name" v-bind:colspan="day.span" scope="colgroup"><span>{{ day.name }}</span></th></tr></thead>
                         <tbody v-for="group in table.groups" v-bind:key="group.model.label">
                             <tr class="group">
-                                <th scope="rowgroup">{{ group.model.label }}<small> {{ group.model.grid }}</small></th>
+                                <th scope="rowgroup">{{ group.model.label }}<small class="long"> {{ group.model.grid }}</small></th>
                                 <td v-for="(hour, i) in table.hours" v-bind:key="i" v-bind:class="{first: hour.first}">{{ hour.label }}</td>
                             </tr>
                             <template v-for="row in group.rows">
                                 <tr v-if="row.source" class="source" v-bind:key="row.source">
-                                    <th>Waves: {{ row.source }}</th>
+                                    <th><span>Waves: {{ row.source }}</span></th>
                                     <td v-for="(hour, i) in table.hours" v-bind:key="i" v-bind:class="{first: hour.first}"></td>
                                 </tr>
                                 <tr v-bind:key="row.parameter.label">
-                                    <th scope="row">{{ row.parameter.label }}<small v-if="row.parameter.unit"> {{ row.parameter.unit }}</small></th>
+                                    <th scope="row" v-bind:aria-label="row.parameter.label"><span class="long">{{ row.parameter.label }}<small v-if="row.parameter.unit"> {{ row.parameter.unit }}</small></span><span
+                                        class="short">{{ row.parameter.short }}<small v-if="row.parameter.unit"> {{ row.parameter.shortUnit || row.parameter.unit }}</small></span></th>
                                     <td v-for="(cell, i) in row.cells" v-bind:key="i" v-bind:class="{first: cell.first}" v-bind:style="cell.style"><i v-if="cell.turn"
                                         class="bi bi-arrow-down" role="img" v-bind:aria-label="'from ' + cell.value + '°'" v-bind:title="'from ' + cell.value + '°'" v-bind:style="cell.turn"></i><template v-else>{{ cell.text }}</template></td>
                                 </tr>

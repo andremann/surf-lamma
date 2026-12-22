@@ -199,3 +199,14 @@ footer p { margin: 0; }
 .compare .group td { color: var(--quiet); font-size: .7rem; }
 .compare .bi { display: inline-block; font-size: 1rem; -webkit-text-stroke: .6px; }
 .spots .compare { --paper: var(--shallow); }
+.compare .short { display: none; }
+@media (max-width: 575.98px) {
+  .compare .short { display: inline; }
+  .compare .long { display: none; }
+  .compare th { padding-right: .25rem; }
+  .compare tr > th:first-child { min-width: 4.25rem; }
+  .compare thead span { left: 4.5rem; }
+  .compare tr > th:first-child, .compare .group th { font-size: .75rem; }
+  /* Longer than the column: runs over the empty cells next to it */
+  .compare .source th span { position: absolute; left: 0; bottom: .2rem; padding-right: .25rem; background: var(--paper, #fff); font-size: .7rem; }
+}
