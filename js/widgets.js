@@ -76,8 +76,7 @@ Vue.component('spot-forecasts', {
                 <h2 class="accordion-header" v-bind:id="'heading' + spot.id">
                     <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
                         v-bind:data-bs-target="'#collapse' + spot.id" aria-expanded="false"
-                        v-bind:aria-controls="'collapse' + spot.id">{{ spot.name }}
-                        <forecast-badges v-bind:widgets="spot.widgets"></forecast-badges></button>
+                        v-bind:aria-controls="'collapse' + spot.id">{{ spot.name }}</button>
                 </h2>
                 <div v-bind:id="'collapse' + spot.id" class="accordion-collapse collapse"
                     v-bind:data-spot="spot.id" v-bind:aria-labelledby="'heading' + spot.id"

@@ -51,6 +51,22 @@
 
 .windguru { margin-block: .75rem; overflow-x: auto; }
 
+/* One block of rows for each model; the names stay in view */
+.compare-scroll { margin-block: .75rem; overflow-x: auto; }
+.compare table { border-collapse: separate; border-spacing: 0; font-size: .8rem; font-variant-numeric: tabular-nums; line-height: 1; }
+.compare td { min-width: 1.75rem; height: 1.5rem; padding: 0; border: solid #fff; border-width: 0 1px 1px 0; text-align: center; }
+.compare td.first { border-left: 2px solid var(--quiet); }
+.compare th { padding: 0 .5rem 0 0; font-weight: 400; text-align: left; white-space: nowrap; }
+.compare tr > th:first-child { position: sticky; left: 0; z-index: 1; min-width: 8.75rem; background: #fff; }
+.compare thead th { height: 1.5rem; font-weight: 700; }
+.compare thead span { position: sticky; left: 8.95rem; }
+.compare .group > * { height: 2.1rem; padding-bottom: .3rem; vertical-align: bottom; }
+.compare .group th { font-size: .95rem; font-weight: 700; }
+.compare small { color: var(--quiet); font-weight: 400; }
+.compare .source > * { height: 1.4rem; color: var(--quiet); font-size: .7rem; vertical-align: bottom; padding-bottom: .2rem; }
+.compare .group td { color: var(--quiet); font-size: .7rem; }
+.compare .bi { display: inline-block; font-size: 1rem; -webkit-text-stroke: .6px; }
+
 .lamma { max-width: 32rem; margin-top: .75rem; }
 /* The strip of the LaMMA image that says which hour it is for */
 .lamma-time { position: relative; height: 20px; margin-block: .75rem .25rem; overflow: hidden; }

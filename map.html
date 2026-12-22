@@ -52,7 +52,7 @@
                 </div>
                 <ul class="place-list">
                     <li v-for="p in visible" v-bind:key="p.id">
-                        <button type="button" v-on:click="open(p.id)"><span class="name">{{ p.name }}</span> <forecast-badges v-bind:widgets="p.widgets"></forecast-badges> <live-icons v-bind:has="p.has"></live-icons></button>
+                        <button type="button" v-on:click="open(p.id)"><span class="name">{{ p.name }}</span> <live-icons v-bind:has="p.has"></live-icons></button>
                     </li>
                 </ul>
                 <p class="spot-note">Know a webcam, a station or a spot that is missing? <a target="_blank" rel="noopener" href="https://github.com/andremann/surf-lamma"><i class="bi bi-github" aria-hidden="true"></i> Contribute on GitHub</a>.</p>
@@ -83,6 +83,7 @@
                     <p v-if="place.note" class="spot-note">{{ place.note }}</p>
                     <forecast-widget ref="widget" v-bind:key="place.id + widget.uid" v-bind:widget="widget"></forecast-widget>
                 </div>
+                <model-compare v-else-if="tab === 'Compare'" v-bind:key="'compare' + place.id" v-bind:at="place.at"></model-compare>
                 <lamma-crop v-else v-bind:key="'lamma' + place.id" v-bind:at="place.at" v-bind:name="place.name"></lamma-crop>
             </template>
         </section>
@@ -94,6 +95,7 @@
     <script src="./js/spots.js"></script>
     <script src="./js/live-icons.js"></script>
     <script src="./js/widgets.js"></script>
+    <script src="./js/compare.js"></script>
     <script src="./js/map.js"></script>
 </body>
 

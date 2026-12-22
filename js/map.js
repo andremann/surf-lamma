@@ -120,7 +120,7 @@ new Vue({
     el: '#spot-map',
     data: {
         id: null,
-        chosen: 'WG', // the label of a Windguru widget, or LaMMA
+        chosen: 'Compare', // or LaMMA, or the label of a Windguru widget
         filter: 'all',
         filters: [{ id: 'all', label: 'All' }, { id: 'webcam', label: 'Webcam' }, { id: 'station', label: 'Wind station' }]
     },
@@ -132,7 +132,7 @@ new Vue({
             return PLACES.filter(place => place.live.length).sort((a, b) => away(a) - away(b))[0];
         },
         tabs() {
-            return this.place.widgets.map(widget => widget.label).concat('LaMMA');
+            return ['Compare'].concat(this.place.widgets.map(widget => widget.label), 'LaMMA');
         },
         // Not every place has every forecast
         tab() {
