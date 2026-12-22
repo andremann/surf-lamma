@@ -131,6 +131,8 @@ Vue.component('lamma-crop', {
 
 new Vue({ el: '#site-menu', data: { live: LIVE_LINKS } });
 
+const HOME = '3P'; // the spot the home button of the map goes to
+
 new Vue({
     el: '#spot-map',
     data: {
@@ -166,7 +168,7 @@ new Vue({
             this.$nextTick(() => {
                 // The map has a different size with a spot open, see map.css
                 this.map.invalidateSize({ pan: false });
-                if (this.place) this.map.setView(this.place.at, Math.max(this.map.getZoom(), 12));
+                if (this.place) this.center();
                 else this.map.fitBounds(this.bounds);
                 this.$refs.panel.scrollTop = 0;
                 // On a phone the page scrolls, not the panel
@@ -183,6 +185,30 @@ new Vue({
             return link.has.map(kind => kind === 'webcam' ? 'webcam' : 'wind station').join(' and ');
         },
         open(id) { location.hash = id || ''; },
+        center() { this.map.setView(this.place.at, Math.max(this.map.getZoom(), 12)); },
+        // Under the zoom buttons
+        addHome() {
+            const home = PLACES.find(place => place.id === HOME);
+            const control = L.control({ position: 'topleft' });
+            control.onAdd = () => {
+                const bar = L.DomUtil.create('div', 'leaflet-bar');
+                const link = L.DomUtil.create('a', 'home', bar);
+                link.href = '#' + HOME;
+                link.title = 'Home: ' + home.name;
+                link.setAttribute('role', 'button');
+                link.setAttribute('aria-label', link.title);
+                link.innerHTML = '<i class="bi bi-house-fill" aria-hidden="true"></i>';
+                L.DomEvent.disableClickPropagation(bar);
+                L.DomEvent.on(link, 'click', event => {
+                    L.DomEvent.preventDefault(event);
+                    // Already open, but the map may have been moved
+                    if (this.id === HOME) this.center();
+                    else this.open(HOME);
+                });
+                return bar;
+            };
+            control.addTo(this.map);
+        },
         read() {
             const id = decodeURIComponent(location.hash.slice(1));
             this.id = PLACES.some(place => place.id === id) ? id : null;
@@ -204,6 +230,7 @@ new Vue({
             this.map.getContainer().classList.toggle('far', this.map.getZoom() < 11);
         });
         this.map.fitBounds(this.bounds);
+        this.addHome();
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

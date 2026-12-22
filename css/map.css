@@ -73,3 +73,6 @@
   .lamma-steps .now { min-width: 5.5rem; }
 }
 .lamma-steps button:disabled { color: #8fa3ae; }
+
+/* Home button, under the zoom buttons */
+.leaflet-bar .home { font-size: 1.05rem; }
