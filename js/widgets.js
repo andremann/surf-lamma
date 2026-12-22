@@ -2,6 +2,8 @@
 // is opened, then kept. If a spot has several widgets, only the selected one is
 // fetched. The last viewed widget is also fetched in the background on the next
 // visit, so it is usually ready by the time its panel is opened.
+// Each spot opens on the Compare tab (compare.js), which needs no Windguru.
+const COMPARE = 'Compare';
 const LAST_WIDGET_KEY = 'surf-lamma:last-widget';
 
 function windguruUrl(widget) {
@@ -68,7 +70,8 @@ Vue.component('forecast-widget', {
 Vue.component('spot-forecasts', {
     data: () => ({
         spots: SPOTS,
-        selected: Object.fromEntries(SPOTS.map(spot => [spot.id, spot.widgets[0].uid]))
+        selected: Object.fromEntries(SPOTS.map(spot => [spot.id, COMPARE])),
+        compared: Object.fromEntries(SPOTS.map(spot => [spot.id, false])) // table asked for
     }),
     template: `
         <div class="accordion" id="accordion">
@@ -83,7 +86,9 @@ Vue.component('spot-forecasts', {
                     data-bs-parent="#accordion">
                     <div class="accordion-body">
                         <div class="spot-bar">
-                            <div v-if="spot.widgets.length > 1" class="widget-switch" role="group" v-bind:aria-label="spot.name + ' forecast model'">
+                            <div class="widget-switch" role="group" v-bind:aria-label="spot.name + ' forecast model'">
+                                <button type="button" v-bind:aria-pressed="String(selected[spot.id] === 'Compare')"
+                                    v-on:click="select(spot.id, 'Compare')">Compare</button>
                                 <button v-for="widget in spot.widgets" v-bind:key="widget.uid" type="button"
                                     v-bind:aria-pressed="String(selected[spot.id] === widget.uid)"
                                     v-on:click="select(spot.id, widget.uid)">{{ widget.label }}</button>
@@ -95,7 +100,8 @@ Vue.component('spot-forecasts', {
                                 </li>
                             </ul>
                         </div>
-                        <p v-if="spot.note" class="spot-note">{{ spot.note }}</p>
+                        <model-compare v-if="compared[spot.id]" v-show="selected[spot.id] === 'Compare'" v-bind:at="spot.at"></model-compare>
+                        <p v-if="spot.note && selected[spot.id] !== 'Compare'" class="spot-note">{{ spot.note }}</p>
                         <forecast-widget v-for="widget in spot.widgets" v-bind:key="widget.uid"
                             v-show="selected[spot.id] === widget.uid" ref="widgets" v-bind:widget="widget"></forecast-widget>
                     </div>
@@ -112,18 +118,23 @@ Vue.component('spot-forecasts', {
         load(uid) {
             this.$refs.widgets.find(item => item.widget.uid === uid).load();
         },
-        view(uid) {
-            this.load(uid);
-            try { localStorage.setItem(LAST_WIDGET_KEY, uid); } catch (e) { /* storage blocked */ }
+        view(id) {
+            const uid = this.selected[id];
+            if (uid === COMPARE) this.compared[id] = true;
+            else this.load(uid);
+            try {
+                if (uid === COMPARE) localStorage.removeItem(LAST_WIDGET_KEY);
+                else localStorage.setItem(LAST_WIDGET_KEY, uid);
+            } catch (e) { /* storage blocked */ }
         },
         select(id, uid) {
             this.selected[id] = uid;
-            this.view(uid);
+            this.view(id);
         }
     },
     mounted() {
         this.$el.addEventListener('show.bs.collapse', event => {
-            this.view(this.selected[event.target.dataset.spot]);
+            this.view(event.target.dataset.spot);
         });
 
         // A tall panel closing above can push the opened spot off screen

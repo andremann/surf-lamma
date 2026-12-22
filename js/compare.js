@@ -1,4 +1,4 @@
-// The Compare tab of the map page: one block of rows for each model, from
+// The Compare tab of both pages: one block of rows for each model, from
 // Open-Meteo (free for non-commercial use, no key needed).
 // Unlike the Windguru widgets it has no limit on the number of spots.
 // Wind models have no waves: each one is shown with the wave model of the same
@@ -117,7 +117,8 @@ Vue.component('model-compare', {
                 <template v-else><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading forecast…</template>
             </div>
             <template v-else>
-                <div class="compare-scroll" tabindex="0" role="region" aria-label="Forecast by model">
+                <div class="compare-scroll" tabindex="0" role="region" aria-label="Forecast by model"
+                    v-on:keydown.left.stop v-on:keydown.right.stop>
                     <table>
                         <thead><tr><th></th><th v-for="day in table.days" v-bind:key="day.name" v-bind:colspan="day.span" scope="colgroup"><span>{{ day.name }}</span></th></tr></thead>
                         <tbody v-for="group in table.groups" v-bind:key="group.model.label">
