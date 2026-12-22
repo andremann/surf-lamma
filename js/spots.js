@@ -30,16 +30,6 @@ function wg(spot) {
     return { label: 'WG', spot: spot, model: 100, uid: 'wg_fwdg_' + spot + '_100_1740142617593' };
 }
 
-// The two models below are only shown on the map page
-function gfs(spot) {
-    return { label: 'GFS', spot: spot, model: 3, uid: 'wg_fwdg_' + spot + '_3_1740142617593' };
-}
-
-// Windguru calls it IFS-HRES
-function ecmwf(spot) {
-    return { label: 'ECMWF', spot: spot, model: 117, uid: 'wg_fwdg_' + spot + '_117_1740142617593' };
-}
-
 function aromeHd(spot) {
     return {
         label: 'AROME-HD',

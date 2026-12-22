@@ -33,8 +33,7 @@ const FORECASTS = SPOTS.map(spot => ({ name: spot.name, at: spot.forecastAt || s
 PLACES.forEach(place => {
     const own = FORECASTS.find(forecast => forecast.spot && forecast.spot.id === place.id);
     const forecast = own || FORECASTS.slice().sort((a, b) => distance(a.at, place.at) - distance(b.at, place.at))[0];
-    const [wgWidget, aromeWidget] = forecast.widgets;
-    place.widgets = [wgWidget, gfs(wgWidget.spot), ecmwf(wgWidget.spot), aromeWidget];
+    place.widgets = forecast.widgets;
     const km = Math.round(distance(forecast.at, place.at));
     if (own) place.note = own.spot.note;
     else if (km >= 1) place.note = 'This Windguru forecast is for ' + forecast.name + ', about ' + km + ' km away.';
@@ -111,7 +110,7 @@ new Vue({
     data: {
         id: null,
         tab: 'WG', // the label of a Windguru widget, or LaMMA
-        tabs: ['WG', 'GFS', 'ECMWF', 'AROME-HD', 'LaMMA'],
+        tabs: ['WG', 'AROME-HD', 'LaMMA'],
         filter: 'all',
         filters: [{ id: 'all', label: 'All' }, { id: 'webcam', label: 'Webcam' }, { id: 'station', label: 'Wind station' }]
     },
