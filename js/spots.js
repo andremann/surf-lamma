@@ -106,7 +106,7 @@ const SPOTS = [
     },
     {
         id: 'PuntaAla', name: 'Punta Ala', widgets: [
-            { label: 'GFS', spot: 49012, model: 3, uid: 'wg_fwdg_49012_3_1775469658383' },
+            wg(49012),
             aromeHd(49012)
         ]
     },
