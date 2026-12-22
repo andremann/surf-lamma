@@ -179,8 +179,6 @@ a:hover { color: var(--mark); }
 footer { padding-block: 1.25rem 2rem; color: var(--quiet); font-size: .9rem; }
 footer p { margin: 0; }
 
-.rewind { unicode-bidi: bidi-override; direction: rtl; }
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }

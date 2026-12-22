@@ -75,8 +75,14 @@ const SPOTS = [
     },
     {
         id: 'Vada', name: 'Vada', at: [43.3390, 10.4550], widgets: [
-            { label: 'WG', spot: 49002, model: 100, uid: 'wg_fwdg_49002_100_1741093526118' },
-            aromeHd(49002)
+            wg(1354841),
+            aromeHd(1354841)
+        ]
+    },
+    {
+        id: 'Bibbona', name: 'Marina di Bibbona', at: [43.2465, 10.5249], widgets: [
+            wg(49004),
+            aromeHd(49004)
         ]
     },
     {
@@ -112,8 +118,8 @@ const SPOTS = [
     },
     {
         id: 'Puntone', name: 'Puntone', at: [42.8893, 10.7850], widgets: [
-            wg(49011),
-            aromeHd(49011)
+            wg(1111129),
+            aromeHd(1111129)
         ]
     },
     {

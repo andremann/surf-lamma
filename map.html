@@ -27,7 +27,7 @@
         <div class="container-fluid" id="site-menu">
             <a class="navbar-brand" href="index.html">Surf LaMMA</a>
             <ul class="navbar-nav align-items-center">
-                <li class="nav-item"><a class="nav-link nav-button" href="index.html">Forecasts</a></li>
+                <li class="nav-item"><a class="nav-link nav-button" href="index.html">Classic view</a></li>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" id="menuLive" role="button"
                         data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-broadcast" aria-hidden="true"></i> Live</a>
@@ -55,20 +55,27 @@
                         <button type="button" v-on:click="open(p.id)">{{ p.name }} <live-icons v-bind:has="p.has"></live-icons></button>
                     </li>
                 </ul>
+                <p class="spot-note">Know a webcam, a station or a spot that is missing? <a target="_blank" rel="noopener" href="https://github.com/andremann/surf-lamma"><i class="bi bi-github" aria-hidden="true"></i> Contribute on GitHub</a>.</p>
             </template>
             <template v-else>
                 <button type="button" class="back" v-on:click="open(null)"><i class="bi bi-chevron-left" aria-hidden="true"></i> All spots</button>
                 <h1>{{ place.name }}</h1>
-                <ul v-if="place.live.length" class="live-list">
+                <p v-if="!place.live.length" class="spot-note">No webcam or wind station listed here. Nearest: <button type="button" class="link"
+                        v-on:click="open(nearest.id)">{{ nearest.name }}</button></p>
+                <ul v-if="place.live.length || place.windy.length" class="live-list">
                     <li v-for="link in place.live" v-bind:key="link.url">
                         <a v-bind:href="link.url" target="_blank" rel="noopener">
                             <live-icons v-bind:has="link.has"></live-icons>
                             <span><strong>{{ link.name }}</strong> {{ offers(link) }}</span>
                             <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
                     </li>
+                    <li v-for="link in place.windy" v-bind:key="link.url">
+                        <a v-bind:href="link.url" target="_blank" rel="noopener">
+                            <i class="bi bi-wind live-icons" aria-hidden="true"></i>
+                            <span><strong>Windy</strong> forecast</span>
+                            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+                    </li>
                 </ul>
-                <p v-else class="spot-note">No webcam or wind station listed here. Nearest: <button type="button" class="link"
-                        v-on:click="open(nearest.id)">{{ nearest.name }}</button></p>
                 <div class="widget-switch" role="group" aria-label="Forecast source">
                     <button v-for="t in tabs" v-bind:key="t" type="button" v-bind:aria-pressed="String(tab === t)" v-on:click="tab = t">{{ t }}</button>
                 </div>
@@ -77,9 +84,6 @@
                     <forecast-widget ref="widget" v-bind:key="place.id + widget.uid" v-bind:widget="widget"></forecast-widget>
                 </div>
                 <lamma-crop v-else v-bind:key="'lamma' + place.id" v-bind:at="place.at" v-bind:name="place.name"></lamma-crop>
-                <ul v-if="place.more.length" class="spot-links">
-                    <li v-for="link in place.more" v-bind:key="link.url"><a v-bind:href="link.url" target="_blank" rel="noopener">{{ link.label }}</a></li>
-                </ul>
             </template>
         </section>
     </main>

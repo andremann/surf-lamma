@@ -6,14 +6,13 @@ const PLACES = SPOTS.map(spot => ({
     name: spot.name,
     at: spot.at,
     live: LIVE_LINKS.filter(link => link.spot === spot.id),
-    more: [{ label: 'Windguru', url: 'https://www.windguru.cz/' + spot.widgets[0].spot }]
-        .concat(WINDY_LINKS.filter(link => link.spot === spot.id).map(link => ({ label: 'Windy', url: link.url })))
+    windy: WINDY_LINKS.filter(link => link.spot === spot.id)
 }));
 
 LIVE_LINKS.filter(link => link.at).forEach(link => {
     const same = PLACES.find(place => String(place.at) === String(link.at));
     if (same) same.live.push(link);
-    else PLACES.push({ id: link.name.replace(/\W+/g, '-'), name: link.name.replace(/ \d+$/, ''), at: link.at, live: [link], more: [] });
+    else PLACES.push({ id: link.name.replace(/\W+/g, '-'), name: link.name.replace(/ \d+$/, ''), at: link.at, live: [link], windy: [] });
 });
 
 PLACES.forEach(place => {
@@ -24,16 +23,21 @@ function distance(a, b) {
     return 111 * Math.hypot(a[0] - b[0], (a[1] - b[1]) * .73);
 }
 
+// Windguru spots to pick from: those in spots.js, and live links with their own number
+const FORECASTS = SPOTS.map(spot => ({ name: spot.name, at: spot.forecastAt || spot.at, spot: spot, widgets: spot.widgets }))
+    .concat(LIVE_LINKS.filter(link => link.windguru).map(link => ({
+        name: link.name, at: link.at, widgets: [wg(link.windguru), aromeHd(link.windguru)]
+    })));
+
 // Every place gets the Windguru forecasts of its own spot, or of the nearest one
 PLACES.forEach(place => {
-    const position = spot => spot.forecastAt || spot.at;
-    const own = SPOTS.find(spot => spot.id === place.id);
-    const spot = own || SPOTS.slice().sort((a, b) => distance(position(a), place.at) - distance(position(b), place.at))[0];
-    const [wgWidget, aromeWidget] = spot.widgets;
+    const own = FORECASTS.find(forecast => forecast.spot && forecast.spot.id === place.id);
+    const forecast = own || FORECASTS.slice().sort((a, b) => distance(a.at, place.at) - distance(b.at, place.at))[0];
+    const [wgWidget, aromeWidget] = forecast.widgets;
     place.widgets = [wgWidget, gfs(wgWidget.spot), ecmwf(wgWidget.spot), aromeWidget];
-    const km = Math.round(distance(position(spot), place.at));
-    if (own) place.note = own.note;
-    else if (km >= 1) place.note = 'This Windguru forecast is for ' + spot.name + ', about ' + km + ' km away.';
+    const km = Math.round(distance(forecast.at, place.at));
+    if (own) place.note = own.spot.note;
+    else if (km >= 1) place.note = 'This Windguru forecast is for ' + forecast.name + ', about ' + km + ' km away.';
 });
 PLACES.sort((a, b) => b.at[0] - a.at[0]); // north to south
 
