@@ -19,7 +19,6 @@ const LIVE_LINKS = [
     { name: 'Quercetano', has: ['webcam'], at: [43.4076, 10.4053], windguru: 1240006, url: 'https://www.skylinewebcams.com/en/webcam/italia/toscana/livorno/castiglioncello-livorno.html' },
     { name: 'Lillatro', has: ['webcam'], spot: 'Lillatro', url: 'https://www.skylinewebcams.com/it/webcam/italia/toscana/livorno/rosignano-solvay.html' },
     { name: 'Gorette Spot1', has: ['station', 'webcam'], at: [43.3126, 10.4824], windguru: 663074, url: 'https://spot1.it/stazione-meteo-cecina-mare/' },
-    { name: 'Rosignano', has: ['station', 'webcam'], at: [43.3960, 10.4340], windguru: 1237467, url: 'https://www.rosignanometeo.it' },
     { name: 'Donoratico', has: ['webcam'], spot: 'Donoratico', url: 'https://www.hoteliginepri.it/webcam' },
     { name: 'Donoratico 2', has: ['webcam'], spot: 'Donoratico', url: 'http://87.27.125.200:8080/video/mjpeg/stream2' },
     { name: 'San Vincenzo', has: ['webcam'], spot: 'Sanvi', url: 'https://www.whatsupcams.com/it/webcams/italia/toscana/san-vincenzo-it/bagno-venere-talani-livecam-san-vincenzo-livorno/' },
