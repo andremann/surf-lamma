@@ -87,11 +87,11 @@ Vue.component('spot-forecasts', {
                     <div class="accordion-body">
                         <div class="spot-bar">
                             <div class="widget-switch" role="group" v-bind:aria-label="spot.name + ' forecast model'">
-                                <button type="button" v-bind:aria-pressed="String(selected[spot.id] === 'Compare')"
-                                    v-on:click="select(spot.id, 'Compare')">Compare</button>
                                 <button v-for="widget in spot.widgets" v-bind:key="widget.uid" type="button"
                                     v-bind:aria-pressed="String(selected[spot.id] === widget.uid)"
                                     v-on:click="select(spot.id, widget.uid)">{{ widget.label }}</button>
+                                <button type="button" v-bind:aria-pressed="String(selected[spot.id] === 'Compare')"
+                                    v-on:click="select(spot.id, 'Compare')">Compare</button>
                             </div>
                             <ul class="spot-links">
                                 <li v-for="link in links(spot.id)" v-bind:key="link.url">

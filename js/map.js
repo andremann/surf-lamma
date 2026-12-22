@@ -76,12 +76,9 @@ const CROP = { width: 300, height: 240 };
 Vue.component('lamma-crop', {
     props: ['at', 'name'],
     data() {
-        // Start from about now. The 12 UTC run seems to come out around 21 UTC; if
-        // that changes only the starting step is off, as the time shown is the image's own.
-        const utc = new Date().getUTCHours();
-        const hours = utc >= 21 ? utc - 12 : utc + 12;
+        const start = lammaNow();
         return {
-            tick: hours + 1, start: hours + 1, last: LAMMA_STEPS, layer: 'wind10', error: false,
+            tick: start, start: start, last: LAMMA_STEPS, layer: 'wind10', error: false,
             layers: [{ id: 'wind10', label: 'Wind' }, { id: 'windgust', label: 'Gusts' }, { id: 'swh', label: 'Wave height' }, { id: 'mwp', label: 'Period' }]
         };
     },
@@ -148,11 +145,11 @@ new Vue({
             return PLACES.filter(place => place.live.length).sort((a, b) => away(a) - away(b))[0];
         },
         tabs() {
-            return ['Compare'].concat(this.place.widgets.map(widget => widget.label), 'LaMMA');
+            return this.place.widgets.map(widget => widget.label).concat('LaMMA', 'Compare');
         },
         // Not every place has every forecast
         tab() {
-            return !this.place || this.tabs.includes(this.chosen) ? this.chosen : this.tabs[0];
+            return !this.place || this.tabs.includes(this.chosen) ? this.chosen : 'Compare';
         },
         widget() {
             return this.place.widgets.find(widget => widget.label === this.tab);

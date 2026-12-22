@@ -41,6 +41,8 @@ var app = new Vue({
     router,
     el: '#lamma-surf',
     data: {
+        run: lammaRun(),
+        start: lammaNow(),
         period: false,
         gust: false,
         zoom: false
@@ -50,7 +52,10 @@ var app = new Vue({
             return this.$route.params.model === 'ww3hrecm' ? 'ww3hrecm' : 'ww3lrecm';
         },
         tick() {
-            return Math.max(1, Number(this.$route.params.tick) || 1);
+            return Math.max(1, Number(this.$route.params.tick) || this.start);
+        },
+        time() {
+            return lammaTime(this.run, this.tick);
         },
         hr() {
             return this.model === 'ww3hrecm';
@@ -71,7 +76,7 @@ var app = new Vue({
             if (event.ctrlKey || event.metaKey || event.altKey) return;
             if (event.key === 'ArrowRight') this.step(1);
             if (event.key === 'ArrowLeft') this.step(-1);
-            if (event.key === 'r') this.go(1);
+            if (event.key === 'r') this.go(this.start);
             if (event.key === 'g') this.toggle_gust();
             if (event.key === 'p') this.toggle_period();
             if (event.key === 'z') this.toggle_zoom();
@@ -100,8 +105,11 @@ var app = new Vue({
             this.gust = !this.gust;
         }
     },
+    created() {
+        // A step kept in an old link or tab is for another day: start from now
+        this.$router.replace('/model/' + this.model + '/tick/' + this.start);
+    },
     mounted() {
-        this.go(this.tick);
         window.addEventListener('keydown', this.handleKeyDown);
     }
 })
