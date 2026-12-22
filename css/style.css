@@ -35,25 +35,25 @@ a:hover { color: var(--mark); }
   .maps:not(.single) { grid-template-columns: 1fr 1fr; }
 }
 
-/* Buttons shared by the map controls and the spot panels */
-.controls button, .widget-switch button, .widget-status button {
+/* Map controls and Retry buttons */
+.controls button, .widget-status button {
   min-height: 2.75rem;
   padding: 0 .85rem;
   border: 1px solid var(--line);
   background: #fff;
   color: var(--ink);
 }
-.controls button:hover:enabled, .widget-switch button:hover, .widget-status button:hover { background: var(--water); }
+.controls button:hover:enabled, .widget-status button:hover { background: var(--water); }
 .controls button:disabled { color: #8fa3ae; }
-.controls button[aria-pressed=true], .widget-switch button[aria-pressed=true] {
+.controls button[aria-pressed=true] {
   background: var(--ink);
   border-color: var(--ink);
   color: #fff;
 }
-.stepper, .layers, .widget-switch { display: flex; }
-.stepper > * + *, .layers > * + *, .widget-switch > * + * { margin-left: -1px; }
-.stepper :first-child, .layers :first-child, .widget-switch :first-child { border-radius: .25rem 0 0 .25rem; }
-.stepper > :last-child, .layers > :last-child, .widget-switch > :last-child { border-radius: 0 .25rem .25rem 0; }
+.stepper, .layers { display: flex; }
+.stepper > * + *, .layers > * + * { margin-left: -1px; }
+.stepper :first-child, .layers :first-child { border-radius: .25rem 0 0 .25rem; }
+.stepper > :last-child, .layers > :last-child { border-radius: 0 .25rem .25rem 0; }
 
 .layers [aria-pressed=true] + [aria-pressed=true] { border-left-color: #fff; }
 
@@ -63,9 +63,9 @@ a:hover { color: var(--mark); }
   bottom: 0;
   z-index: 10;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: .5rem 1.5rem;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
   margin-inline: calc(var(--bs-gutter-x, .75rem) * -1);
   padding: .6rem .75rem calc(.6rem + env(safe-area-inset-bottom));
   background: #fff;
@@ -84,8 +84,7 @@ a:hover { color: var(--mark); }
 }
 
 /* Spots: a line down the coast with a stop at each spot */
-.spots { margin-top: 2rem; }
-.spots h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -.01em; margin-bottom: .5rem; }
+.spots { margin-top: 1rem; }
 .accordion-item { position: relative; border: 0; color: inherit; background: none; }
 .accordion-item::before {
   content: '';
@@ -127,9 +126,23 @@ a:hover { color: var(--mark); }
   /* Give the wide Windguru table the full screen */
   .accordion-body { padding-left: 0; position: relative; background: #fff; }
 }
+.widget-switch { display: inline-flex; padding: 2px; border-radius: .5rem; background: var(--water); }
+.widget-switch button {
+  height: 1.75rem;
+  padding: 0 .65rem;
+  border: 0;
+  border-radius: .375rem;
+  background: none;
+  color: var(--quiet);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.widget-switch button:hover { color: var(--ink); }
+.widget-switch button[aria-pressed=true] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(18, 48, 63, .25); }
 .spot-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-bottom: .75rem; }
 .spot-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0; list-style: none; }
 .spot-links a { display: inline-block; padding-block: .6rem; }
+.spot-note { margin: 0 0 .75rem; color: var(--quiet); }
 .widget-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding-block: .75rem; }
 .widget-status button { border-radius: .25rem; }
 

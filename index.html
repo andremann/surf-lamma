@@ -35,15 +35,6 @@
                         </li>
                     </ul>
                 </li>
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" id="menuWindy" role="button"
-                        data-bs-toggle="dropdown" aria-expanded="false">Windy</a>
-                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="menuWindy">
-                        <li v-for="link in windy" v-bind:key="link.url">
-                            <a class="dropdown-item" v-bind:href="link.url" target="_blank" rel="noopener">{{ link.name }}</a>
-                        </li>
-                    </ul>
-                </li>
             </ul>
         </div>
     </nav>
@@ -74,8 +65,7 @@
             </div>
         </section>
 
-        <section class="spots" aria-labelledby="spotsTitle">
-            <h1 id="spotsTitle">Spots, north to south</h1>
+        <section class="spots" aria-label="Spots">
             <spot-forecasts></spot-forecasts>
         </section>
 

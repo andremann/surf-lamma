@@ -4,6 +4,7 @@
 // gives you (the s=, m= and uid= values). Anything in `options` overrides the
 // defaults. A spot with several widgets gets a button for each, named by
 // `label`; the first one is shown by default.
+// `note` is an optional line shown above the forecast.
 const WINDGURU_DEFAULTS = {
     mw: 84,
     wj: 'knots',
@@ -20,8 +21,13 @@ const WINDGURU_DEFAULTS = {
     p: 'WINDSPD,GUST,SMER,HTSGW,PERPW,DIRPW,SWELL1,SWPER1,SWDIR1,SWELL2,SWPER2,SWDIR2,TMP,WCHILL,CDC,APCP1s,RATING'
 };
 
-// AROME-HD forecast for a Windguru spot number. The uid only has to be unique on
-// the page; it follows the format of Windguru's own embed codes.
+// WG and AROME-HD forecasts for a Windguru spot number (the number in the address
+// of the spot's page, windguru.cz/<number>). The uid only has to be unique on the
+// page; it follows the format of Windguru's own embed codes.
+function wg(spot) {
+    return { label: 'WG', spot: spot, model: 100, uid: 'wg_fwdg_' + spot + '_100_1740142617593' };
+}
+
 function aromeHd(spot) {
     return {
         label: 'AROME-HD',
@@ -47,6 +53,12 @@ const SPOTS = [
         id: 'Quercianella', name: 'Quercianella', widgets: [
             { label: 'WG', spot: 49000, model: 100, uid: 'wg_fwdg_49000_100_1694415054160', options: { fhours: 336 } },
             aromeHd(49000)
+        ]
+    },
+    {
+        id: 'Lillatro', name: 'Lillatro', widgets: [
+            wg(49001),
+            aromeHd(49001)
         ]
     },
     {
@@ -77,6 +89,19 @@ const SPOTS = [
         id: 'Perelli', name: 'Perelli', widgets: [
             { label: 'WG', spot: 49009, model: 100, uid: 'wg_fwdg_49009_100_1740142045133' },
             aromeHd(49009)
+        ]
+    },
+    {
+        id: 'Carbonifera', name: 'Carbonifera', note: 'This Windguru forecast is for Follonica, about 7 km away.',
+        widgets: [
+            wg(49010),
+            aromeHd(49010)
+        ]
+    },
+    {
+        id: 'Puntone', name: 'Puntone', widgets: [
+            wg(49011),
+            aromeHd(49011)
         ]
     },
     {

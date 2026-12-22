@@ -95,6 +95,7 @@ Vue.component('spot-forecasts', {
                                 </li>
                             </ul>
                         </div>
+                        <p v-if="spot.note" class="spot-note">{{ spot.note }}</p>
                         <forecast-widget v-for="widget in spot.widgets" v-bind:key="widget.uid"
                             v-show="selected[spot.id] === widget.uid" ref="widgets" v-bind:widget="widget"></forecast-widget>
                     </div>

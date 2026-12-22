@@ -43,7 +43,7 @@ Vue.component('forecast-map', {
 
 new Vue({
     el: '#site-menu',
-    data: {live: LIVE_LINKS, windy: WINDY_LINKS}
+    data: {live: LIVE_LINKS}
 })
 
 var app = new Vue({
