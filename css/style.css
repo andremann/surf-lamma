@@ -10,3 +10,11 @@
   .accordion-body {
     padding: 0;
   }
+
+  .widget-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    padding: 1rem 1.25rem;
+  }
