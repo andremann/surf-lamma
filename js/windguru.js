@@ -1,7 +1,8 @@
 // Loads Windguru widgets on demand: a spot is fetched the first time its panel
-// is opened, then kept. The last opened spot is also fetched in the background
-// on the next visit, so it is usually ready by the time it is opened.
-const LAST_SPOT_KEY = 'surf-lamma:last-spot';
+// is opened, then kept. If a spot has several widgets, only the selected one is
+// fetched. The last viewed widget is also fetched in the background on the next
+// visit, so it is usually ready by the time its panel is opened.
+const LAST_WIDGET_KEY = 'surf-lamma:last-widget';
 
 function windguruUrl(widget) {
     const params = Object.assign(
@@ -66,7 +67,10 @@ Vue.component('windguru-widget', {
 });
 
 Vue.component('spot-forecasts', {
-    data: () => ({ spots: SPOTS }),
+    data: () => ({
+        spots: SPOTS,
+        selected: Object.fromEntries(SPOTS.map(spot => [spot.id, spot.widgets[0].uid]))
+    }),
     template: `
         <div class="accordion" id="accordion">
             <div class="accordion-item" v-for="spot in spots" v-bind:key="spot.id">
@@ -79,23 +83,43 @@ Vue.component('spot-forecasts', {
                     v-bind:data-spot="spot.id" v-bind:aria-labelledby="'heading' + spot.id"
                     data-bs-parent="#accordion">
                     <div class="accordion-body">
+                        <div v-if="spot.widgets.length > 1" class="widget-switch btn-group btn-group-sm"
+                            role="group" v-bind:aria-label="spot.name + ' forecast model'">
+                            <button v-for="widget in spot.widgets" v-bind:key="widget.uid" type="button"
+                                class="btn" v-bind:class="selected[spot.id] === widget.uid ? 'btn-primary' : 'btn-secondary'"
+                                v-bind:aria-pressed="String(selected[spot.id] === widget.uid)"
+                                v-on:click="select(spot.id, widget.uid)">{{ widget.label }}</button>
+                        </div>
                         <windguru-widget v-for="widget in spot.widgets" v-bind:key="widget.uid"
-                            v-bind:ref="spot.id" v-bind:widget="widget"></windguru-widget>
+                            v-show="selected[spot.id] === widget.uid" ref="widgets" v-bind:widget="widget"></windguru-widget>
                     </div>
                 </div>
             </div>
         </div>`,
     methods: {
-        load(id) {
-            (this.$refs[id] || []).forEach(widget => widget.load());
+        load(uid) {
+            this.$refs.widgets.find(item => item.widget.uid === uid).load();
+        },
+        view(uid) {
+            this.load(uid);
+            try { localStorage.setItem(LAST_WIDGET_KEY, uid); } catch (e) { /* storage blocked */ }
+        },
+        select(id, uid) {
+            this.selected[id] = uid;
+            this.view(uid);
         }
     },
     mounted() {
         this.$el.addEventListener('show.bs.collapse', event => {
-            const id = event.target.dataset.spot;
-            this.load(id);
-            try { localStorage.setItem(LAST_SPOT_KEY, id); } catch (e) { /* storage blocked */ }
+            this.view(this.selected[event.target.dataset.spot]);
         });
-        try { this.load(localStorage.getItem(LAST_SPOT_KEY)); } catch (e) { /* storage blocked */ }
+
+        let last = null;
+        try { last = localStorage.getItem(LAST_WIDGET_KEY); } catch (e) { /* storage blocked */ }
+        const spot = this.spots.find(spot => spot.widgets.some(widget => widget.uid === last));
+        if (spot) {
+            this.selected[spot.id] = last;
+            this.load(last);
+        }
     }
 });
