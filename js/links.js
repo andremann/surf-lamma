@@ -19,6 +19,7 @@ const LIVE_LINKS = [
     { name: 'Quercianella', has: ['webcam'], spot: 'Quercianella', url: 'https://www.bagnipaolieri.it/web/webcam.html' },
     { name: 'Chioma', has: ['webcam'], at: [43.4482, 10.3789], windguru: false, url: 'https://www.porticciolodelchioma.com/web/webcam/' },
     { name: 'Quercetano', has: ['webcam'], at: [43.4076, 10.4053], windguru: 1240006, arome: false, url: 'https://www.skylinewebcams.com/en/webcam/italia/toscana/livorno/castiglioncello-livorno.html' },
+    { name: 'Rosignano', has: ['station', 'webcam'], at: [43.3964, 10.4255], windguru: false, url: 'https://www.rosignanometeo.it' },
     { name: 'Lillatro', has: ['webcam'], spot: 'Lillatro', url: 'https://www.skylinewebcams.com/it/webcam/italia/toscana/livorno/rosignano-solvay.html' },
     { name: 'Gorette Spot1', has: ['station', 'webcam'], at: [43.3126, 10.4824], windguru: 663074, arome: false, url: 'https://spot1.it/stazione-meteo-cecina-mare/' },
     { name: 'Donoratico', has: ['webcam'], spot: 'Donoratico', url: 'https://www.hoteliginepri.it/webcam' },
