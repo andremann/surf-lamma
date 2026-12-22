@@ -21,6 +21,18 @@ a:hover { color: var(--mark); }
 .navbar-brand { font-weight: 700; letter-spacing: -.01em; }
 .navbar { margin-bottom: .75rem; background: var(--sea); border-bottom: 4px solid var(--sand); }
 .navbar-dark .navbar-brand, .navbar-dark .navbar-nav .nav-link, .navbar-dark .navbar-nav .nav-link:hover, .navbar-dark .navbar-nav .nav-link:focus { color: #fff; }
+#menuLive {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border-radius: 2rem;
+  background: var(--sand);
+  color: var(--ink);
+  font-weight: 700;
+}
+#menuLive:hover, #menuLive.show { background: #fff; color: var(--ink); }
 .navbar :focus-visible { outline-color: var(--sand); }
 .dropdown-menu { max-height: 75vh; overflow-y: auto; border-color: var(--line); border-radius: .25rem; }
 .dropdown-item { padding-block: .4rem; color: var(--ink); }
