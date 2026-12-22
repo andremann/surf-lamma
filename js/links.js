@@ -25,7 +25,7 @@ const LIVE_LINKS = [
     { name: 'Donoratico 2', has: ['webcam'], spot: 'Donoratico', url: 'http://87.27.125.200:8080/video/mjpeg/stream2' },
     { name: 'San Vincenzo', has: ['webcam'], spot: 'Sanvi', url: 'https://www.whatsupcams.com/it/webcams/italia/toscana/san-vincenzo-it/bagno-venere-talani-livecam-san-vincenzo-livorno/' },
     { name: 'Baratti', has: ['webcam'], spot: 'Baratti', url: 'https://www.technostorm.it/webcambaratti/' },
-    { name: 'Salivoli 1', has: ['station', 'webcam'], at: [42.9374, 10.5058], windguru: 1300433, url: 'https://oltreleali.org/meteo-salivoli/' },
+    { name: 'Salivoli 1', has: ['station', 'webcam'], at: [42.9374, 10.5058], windguru: 1300433, arome: false, url: 'https://oltreleali.org/meteo-salivoli/' },
     { name: 'Salivoli 2', has: ['station'], at: [42.9374, 10.5058], url: 'http://tricse.altervista.org/template/indexDesktop.php' },
     { name: 'Carbonifera', has: ['webcam'], spot: 'Carbonifera', url: 'https://www.pappasole.it/en/webcam-weather/' },
     { name: 'Follonica', has: ['station'], spot: 'Carbonifera', url: 'https://gvlnifollonica.it/index.php?option=com_content&view=article&id=97&Itemid=72&lang=en&eprivacy=1' },

@@ -42,7 +42,10 @@ PLACES.forEach(place => {
     if (own) place.note = own.spot.note;
     else if (km >= 1) place.note = 'This Windguru forecast is for ' + forecast.name + ', about ' + km + ' km away.';
 });
-PLACES.sort((a, b) => b.at[0] - a.at[0]); // north to south
+// Down the coast, which runs south-east: by latitude alone Salivoli would come
+// after Perelli and Carbonifera
+const alongCoast = place => place.at[0] - place.at[1] / 2;
+PLACES.sort((a, b) => alongCoast(b) - alongCoast(a));
 
 // LaMMA publishes images only, so this shows the part of its 1.5 km map around
 // the spot. x0/y0 is the pixel of the reference lon/lat on each 850x657 image;
