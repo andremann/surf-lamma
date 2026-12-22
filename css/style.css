@@ -19,6 +19,8 @@ a:hover { color: var(--mark); }
 
 /* Menus */
 .navbar-brand { font-weight: 700; letter-spacing: -.01em; }
+/* The icon is black: white on the bar */
+.navbar-brand img { margin: -.25rem .4rem 0 0; filter: invert(1); }
 .navbar { margin-bottom: .75rem; background: var(--sea); border-bottom: 4px solid var(--sand); }
 .navbar-dark .navbar-brand, .navbar-dark .navbar-nav .nav-link, .navbar-dark .navbar-nav .nav-link:hover, .navbar-dark .navbar-nav .nav-link:focus { color: #fff; }
 .navbar-nav { gap: .5rem; }
@@ -37,7 +39,16 @@ a:hover { color: var(--mark); }
 .navbar-dark .navbar-nav .nav-button:hover { background: #fff; color: var(--ink); }
 @media (max-width: 575.98px) {
   .navbar-brand { margin-right: .5rem; font-size: 1.05rem; }
+  .navbar-brand img { width: 1.6rem; height: 1.6rem; margin-right: .2rem; }
   #menuLive, .navbar .navbar-nav .nav-button { padding-inline: .55rem; font-size: .9rem; }
+}
+@media (max-width: 379.98px) {
+  #menuLive .bi { display: none; }
+}
+@media (max-width: 349.98px) {
+  .navbar-brand img { display: none; }
+  .navbar-nav { gap: .25rem; }
+  #menuLive, .navbar .navbar-nav .nav-button { padding-inline: .35rem; }
 }
 #menuLive:hover, #menuLive.show { background: #fff; color: var(--ink); }
 .navbar :focus-visible { outline-color: var(--sand); }
