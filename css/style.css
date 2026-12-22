@@ -1,26 +1,32 @@
-/* Colours borrowed from nautical charts: ink, shallow-water blue, and the
+/* Sea, sand and nautical charts: deep blue for the header and whatever is
+   active, sand where the sea meets the page, pale shallow-water tints, and the
    magenta that charts use for anything the navigator has to notice. */
 :root {
   --ink: #12303f;
   --quiet: #4f6875;
   --line: #c3d5de;
-  --water: #e3f0f6;
+  --water: #d9edf5;
+  --shallow: #eff8fb;
+  --sea: #0a6687;
+  --sand: #f5c451;
   --mark: #a3195b;
 }
 
 body { color: var(--ink); }
-a { color: var(--ink); text-underline-offset: .15em; }
+a { color: var(--sea); text-underline-offset: .15em; }
 a:hover { color: var(--mark); }
 :focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
 
 /* Menus */
 .navbar-brand { font-weight: 700; letter-spacing: -.01em; }
-.navbar-brand, .navbar-light .navbar-brand, .navbar-light .navbar-nav .nav-link { color: var(--ink); }
+.navbar { margin-bottom: .75rem; background: var(--sea); border-bottom: 4px solid var(--sand); }
+.navbar-dark .navbar-brand, .navbar-dark .navbar-nav .nav-link, .navbar-dark .navbar-nav .nav-link:hover, .navbar-dark .navbar-nav .nav-link:focus { color: #fff; }
+.navbar :focus-visible { outline-color: var(--sand); }
 .dropdown-menu { max-height: 75vh; overflow-y: auto; border-color: var(--line); border-radius: .25rem; }
 .dropdown-item { padding-block: .4rem; color: var(--ink); }
 .dropdown-item:hover, .dropdown-item:focus { background: var(--water); color: var(--ink); }
-.dropdown-item:active { background: var(--ink); color: #fff; }
-.live-icons { color: var(--quiet); }
+.dropdown-item:active { background: var(--sea); color: #fff; }
+.live-icons { color: var(--sea); }
 
 /* Maps */
 .maps { display: grid; gap: .75rem 1.5rem; }
@@ -46,8 +52,8 @@ a:hover { color: var(--mark); }
 .controls button:hover:enabled, .widget-status button:hover { background: var(--water); }
 .controls button:disabled { color: #8fa3ae; }
 .controls button[aria-pressed=true] {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--sea);
+  border-color: var(--sea);
   color: #fff;
 }
 .stepper, .layers { display: flex; }
@@ -68,13 +74,13 @@ a:hover { color: var(--mark); }
   gap: .5rem;
   margin-inline: calc(var(--bs-gutter-x, .75rem) * -1);
   padding: .6rem .75rem calc(.6rem + env(safe-area-inset-bottom));
-  background: #fff;
-  border-bottom: 1px solid var(--line);
+  background: var(--water);
 }
 .controls .main { min-width: 3.5rem; }
 .controls .now { min-width: 5.5rem; font-variant-numeric: tabular-nums; }
 .controls .now:disabled { color: var(--ink); }
-.controls .now strong { font-size: 1.15rem; }
+.controls .now strong { font-size: 1.15rem; color: var(--sea); }
+.controls .main { color: var(--sea); }
 .controls .now span { font-size: .85rem; color: var(--quiet); }
 @media (max-width: 575.98px) {
   .stepper, .layers { width: 100%; }
@@ -84,7 +90,11 @@ a:hover { color: var(--mark); }
 }
 
 /* Spots: a line down the coast with a stop at each spot */
-.spots { margin-top: 1rem; }
+.spots {
+  margin-inline: calc(var(--bs-gutter-x, .75rem) * -1);
+  padding: .75rem .75rem 1.25rem;
+  background: var(--shallow);
+}
 .accordion-item { position: relative; border: 0; color: inherit; background: none; }
 .accordion-item::before {
   content: '';
@@ -93,7 +103,8 @@ a:hover { color: var(--mark); }
   top: 0;
   bottom: 0;
   width: 2px;
-  background: var(--line);
+  opacity: .35;
+  background: var(--sea);
 }
 .accordion-item:first-child::before { top: 1.6rem; }
 .accordion-item:last-child::before { bottom: auto; height: 1.6rem; }
@@ -105,7 +116,7 @@ a:hover { color: var(--mark); }
   font-size: 1.05rem;
   box-shadow: none;
 }
-.accordion-item .accordion-button:hover { background: linear-gradient(90deg, transparent 1.5rem, var(--water) 1.5rem); }
+.accordion-item .accordion-button.collapsed:hover { background: linear-gradient(90deg, transparent 1.5rem, var(--water) 1.5rem); }
 .accordion-item .accordion-button:focus-visible { box-shadow: none; outline: 3px solid var(--mark); outline-offset: -3px; }
 .accordion-button::before {
   content: '';
@@ -114,17 +125,17 @@ a:hover { color: var(--mark); }
   left: 0;
   width: 1rem;
   height: 1rem;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--sea);
   border-radius: 50%;
   background: #fff;
 }
-.accordion-button:not(.collapsed) { font-weight: 700; }
+.accordion-button:not(.collapsed) { font-weight: 700; color: var(--mark); }
 .accordion-button:not(.collapsed)::before { border-color: var(--mark); background: var(--mark); }
 .accordion-button::after, .accordion-button:not(.collapsed)::after { background-image: none; content: '\F282'; font: 1rem bootstrap-icons; width: auto; height: auto; }
 .accordion-body { padding: 0 0 1.25rem 2rem; overflow-x: auto; }
 @media (max-width: 575.98px) {
   /* Give the wide Windguru table the full screen */
-  .accordion-body { padding-left: 0; position: relative; background: #fff; }
+  .accordion-body { padding-left: 0; position: relative; background: var(--shallow); }
 }
 .widget-switch { display: inline-flex; padding: 2px; border-radius: .5rem; background: var(--water); }
 .widget-switch button {
@@ -138,7 +149,7 @@ a:hover { color: var(--mark); }
   font-weight: 600;
 }
 .widget-switch button:hover { color: var(--ink); }
-.widget-switch button[aria-pressed=true] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(18, 48, 63, .25); }
+.widget-switch button[aria-pressed=true] { background: #fff; color: var(--sea); box-shadow: 0 1px 2px rgba(18, 48, 63, .25); }
 .spot-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-bottom: .75rem; }
 .spot-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0; list-style: none; }
 .spot-links a { display: inline-block; padding-block: .6rem; }
@@ -146,7 +157,7 @@ a:hover { color: var(--mark); }
 .widget-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding-block: .75rem; }
 .widget-status button { border-radius: .25rem; }
 
-footer { margin-top: 2.5rem; padding-block: 1rem 2rem; color: var(--quiet); font-size: .9rem; }
+footer { padding-block: 1.25rem 2rem; color: var(--quiet); font-size: .9rem; }
 footer p { margin: 0; }
 
 .rewind { unicode-bidi: bidi-override; direction: rtl; }

@@ -4,7 +4,7 @@
 const LIVE_LINKS = [
     { name: 'Tirrenia', has: ['webcam'], url: 'https://www.skylinewebcams.com/it/webcam/italia/toscana/pisa/spiaggia-tirrenia.html' },
     { name: 'Calambrone', has: ['station', 'webcam'], url: 'https://www.citysurf.it/it/meteo/centralina-meteo-calambrone/' },
-    { name: 'Livorno', has: ['station', 'webcam'], url: 'https://www.livornometeo.it' },
+    { name: 'Livorno', has: ['station', 'webcam'], spot: '3P', url: 'https://www.livornometeo.it' },
     { name: 'Tre ponti', has: ['station'], spot: '3P', url: 'https://app.weathercloud.net/d3336517576#wind' },
     { name: 'Antignano', has: ['webcam'], url: 'https://rtsp.me/embed/NtednNTh/' },
     // { name: 'CV Antignano', has: ['webcam'], url: 'https://www.cvantignano.it/web/webcam-antignano-livorno.html' },
