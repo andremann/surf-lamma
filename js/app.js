@@ -1,8 +1,49 @@
+const LAMMA_URL = 'http://www.lamma.rete.toscana.it/models/';
+
 const router = new VueRouter({
     routes: [
         {path: '/model/:model'},
         {path: '/model/:model/tick/:tick'}
     ]
+})
+
+// Small icons that say what a live page offers
+Vue.component('live-icons', {
+    props: ['has'],
+    template: `
+        <span class="live-icons">
+            <i v-if="has.includes('station')" class="bi bi-graph-up" role="img" aria-label="wind readings"></i>
+            <i v-if="has.includes('webcam')" class="bi bi-webcam" role="img" aria-label="webcam"></i>
+        </span>`
+})
+
+// One LaMMA map. Dims while the next image loads, and fetches the following
+// step in advance so that stepping forward is quick.
+Vue.component('forecast-map', {
+    props: ['title', 'src', 'next'],
+    data: () => ({status: 'loading'}), // loading | ready | error
+    template: `
+        <figure v-bind:class="status">
+            <figcaption>{{ title }}</figcaption>
+            <img v-bind:src="src" v-bind:alt="title + ' map'" v-on:load="loaded" v-on:error="status = 'error'" />
+            <p v-if="status === 'error'" role="status">This map is not available. Try another step.</p>
+        </figure>`,
+    watch: {
+        src() {
+            this.status = 'loading';
+        }
+    },
+    methods: {
+        loaded() {
+            this.status = 'ready';
+            new Image().src = this.next;
+        }
+    }
+})
+
+new Vue({
+    el: '#site-menu',
+    data: {live: LIVE_LINKS, windy: WINDY_LINKS}
 })
 
 var app = new Vue({
@@ -11,75 +52,64 @@ var app = new Vue({
     data: {
         period: false,
         gust: false,
-        area:  null,
         zoom: false
+    },
+    computed: {
+        model() {
+            return this.$route.params.model === 'ww3hrecm' ? 'ww3hrecm' : 'ww3lrecm';
+        },
+        tick() {
+            return Math.max(1, Number(this.$route.params.tick) || 1);
+        },
+        hr() {
+            return this.model === 'ww3hrecm';
+        },
+        area() {
+            if (this.hr) return 'AA';
+            return this.zoom ? 'M' : 'A';
+        },
+        maps() {
+            const wind = this.gust ? {title: 'Wind gusts', layer: 'windgust'} : {title: 'Wind at 10 m', layer: 'wind10'};
+            const waves = this.period ? {title: 'Wave period', layer: 'mwp'} : {title: 'Wave height', layer: 'swh'};
+            return this.hr ? [wind] : [waves, wind];
+        }
     },
     methods: {
         handleKeyDown(event) {
-            if (event.key === 'ArrowRight') {
-              this.step(1);
-            }
-            if (event.key === 'ArrowLeft') {
-                this.step(-1);
-            }
-            if (event.key === 'r') {
-                this.$router.push('/model/' + this.$route.params.model + '/tick/' + 1);
-            }
-            if (event.key === 'g') {
-                this.toggle_gust();
-            }
-            if (event.key === 'p') {
-                this.toggle_period();
-            }
-            if (event.key === 'z') {
-                this.toggle_zoom();
-            }
-            if (event.key === 'h') {
-                this.swap_model();
-            }
+            // Leave browser shortcuts such as Ctrl+R alone
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+            if (event.key === 'ArrowRight') this.step(1);
+            if (event.key === 'ArrowLeft') this.step(-1);
+            if (event.key === 'r') this.go(1);
+            if (event.key === 'g') this.toggle_gust();
+            if (event.key === 'p' && !this.hr) this.toggle_period();
+            if (event.key === 'z' && !this.hr) this.toggle_zoom();
+            if (event.key === 'h') this.swap_model();
         },
-        get_area: function(model) {
-            if (this.$route.params.model == 'ww3hrecm') {
-                return 'AA';
-            } else {
-                if (!this.zoom) {
-                    return 'A'
-                } else {
-                    return 'M';
-                }
-            }
+        map_url(layer, tick) {
+            return LAMMA_URL + this.model + '/last/' + layer + '.' + this.area + '.' + tick + '.png';
         },
-        step: function (n) {
-            this.$router.push(String(Number(this.$route.params.tick) + n));
+        go(tick) {
+            this.$router.push('/model/' + this.model + '/tick/' + Math.max(1, tick));
         },
-        swap_model: function () {
-            if (this.$route.params.model == 'ww3lrecm') {
-                this.$router.push('/model/ww3hrecm/tick/' + this.$route.params.tick);
-                this.area = this.get_area(this.$route.params.model);
-            } else if (this.$route.params.model == 'ww3hrecm') {
-                this.$router.push('/model/ww3lrecm/tick/' + this.$route.params.tick);
-                this.area = this.get_area(this.$route.params.model);
-            }
+        step(n) {
+            this.go(this.tick + n);
         },
-        toggle_zoom: function () {
+        swap_model() {
+            this.$router.push('/model/' + (this.hr ? 'ww3lrecm' : 'ww3hrecm') + '/tick/' + this.tick);
+        },
+        toggle_zoom() {
             this.zoom = !this.zoom;
-            this.area = this.get_area(this.$route.params.model);
         },
-        toggle_period: function () {
+        toggle_period() {
             this.period = !this.period;
         },
-        toggle_gust: function () {
+        toggle_gust() {
             this.gust = !this.gust;
-        },
+        }
     },
     mounted() {
-        model = (typeof this.$route.params.model === 'undefined' || this.$route.params.model == 'lr' || this.$route.params.model == 'hr') ? 'ww3lrecm' : this.$route.params.model;
-        tick = (typeof this.$route.params.tick === 'undefined') ? '1' : this.$route.params.tick;
-        this.$router.push('/model/' + model + '/tick/' + tick);
-        this.area = this.get_area(model);
+        this.go(this.tick);
         window.addEventListener('keydown', this.handleKeyDown);
-    },
-    beforeUnmount() {
-        window.removeEventListener('keydown', this.handleKeyDown);
     }
 })

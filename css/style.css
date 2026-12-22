@@ -1,24 +1,143 @@
-  .row img{
-    /* width: 700px; */
-  }
-  
-  .rewind {
-    unicode-bidi:bidi-override;
-    direction:rtl;
-  }
+/* Colours borrowed from nautical charts: ink, shallow-water blue, and the
+   magenta that charts use for anything the navigator has to notice. */
+:root {
+  --ink: #12303f;
+  --quiet: #4f6875;
+  --line: #c3d5de;
+  --water: #e3f0f6;
+  --mark: #a3195b;
+}
 
-  .accordion-body {
-    padding: 0;
-  }
+body { color: var(--ink); }
+a { color: var(--ink); text-underline-offset: .15em; }
+a:hover { color: var(--mark); }
+:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
 
-  .widget-status {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem;
-    padding: 1rem 1.25rem;
-  }
+/* Menus */
+.navbar-brand { font-weight: 700; letter-spacing: -.01em; }
+.navbar-brand, .navbar-light .navbar-brand, .navbar-light .navbar-nav .nav-link { color: var(--ink); }
+.dropdown-menu { max-height: 75vh; overflow-y: auto; border-color: var(--line); border-radius: .25rem; }
+.dropdown-item { padding-block: .4rem; color: var(--ink); }
+.dropdown-item:hover, .dropdown-item:focus { background: var(--water); color: var(--ink); }
+.dropdown-item:active { background: var(--ink); color: #fff; }
+.live-icons { color: var(--quiet); }
 
-  .widget-switch {
-    margin: .75rem 1.25rem;
-  }
+/* Maps */
+.maps { display: grid; gap: .75rem 1.5rem; }
+.maps figure { margin: 0; min-width: 0; }
+.maps figcaption { font-weight: 600; margin-bottom: .25rem; }
+.maps img { display: block; width: 100%; min-height: 10rem; background: var(--water); transition: opacity .15s; }
+.maps .loading img { opacity: .45; }
+.maps .error img { display: none; }
+.maps .error p { margin: 0; padding: 4rem 1rem; background: var(--water); text-align: center; }
+.maps.single { max-width: 50rem; margin-inline: auto; }
+@media (min-width: 768px) {
+  .maps:not(.single) { grid-template-columns: 1fr 1fr; }
+}
+
+/* Buttons shared by the map controls and the spot panels */
+.controls button, .widget-switch button, .widget-status button {
+  min-height: 2.75rem;
+  padding: 0 .85rem;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+}
+.controls button:hover:enabled, .widget-switch button:hover, .widget-status button:hover { background: var(--water); }
+.controls button:disabled { color: #8fa3ae; }
+.controls button[aria-pressed=true], .widget-switch button[aria-pressed=true] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.stepper, .layers, .widget-switch { display: flex; }
+.stepper > * + *, .layers > * + *, .widget-switch > * + * { margin-left: -1px; }
+.stepper :first-child, .layers :first-child, .widget-switch :first-child { border-radius: .25rem 0 0 .25rem; }
+.stepper > :last-child, .layers > :last-child, .widget-switch > :last-child { border-radius: 0 .25rem .25rem 0; }
+
+.layers [aria-pressed=true] + [aria-pressed=true] { border-left-color: #fff; }
+
+/* Map controls */
+.controls {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem 1.5rem;
+  margin-inline: calc(var(--bs-gutter-x, .75rem) * -1);
+  padding: .6rem .75rem calc(.6rem + env(safe-area-inset-bottom));
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.controls .main { min-width: 3.5rem; }
+.controls .now { min-width: 5.5rem; font-variant-numeric: tabular-nums; }
+.controls .now:disabled { color: var(--ink); }
+.controls .now strong { font-size: 1.15rem; }
+.controls .now span { font-size: .85rem; color: var(--quiet); }
+@media (max-width: 575.98px) {
+  .stepper, .layers { width: 100%; }
+  .stepper button, .layers button { flex: 1 1 auto; min-width: 0; padding-inline: .25rem; }
+  .controls .main { min-width: 3rem; }
+  .controls .now { min-width: 5rem; }
+}
+
+/* Spots: a line down the coast with a stop at each spot */
+.spots { margin-top: 2rem; }
+.spots h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -.01em; margin-bottom: .5rem; }
+.accordion-item { position: relative; border: 0; color: inherit; background: none; }
+.accordion-item::before {
+  content: '';
+  position: absolute;
+  left: .45rem;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+}
+.accordion-item:first-child::before { top: 1.6rem; }
+.accordion-item:last-child::before { bottom: auto; height: 1.6rem; }
+.accordion-item .accordion-button {
+  min-height: 3.2rem;
+  padding: 0 .5rem 0 2rem;
+  background: none;
+  color: var(--ink);
+  font-size: 1.05rem;
+  box-shadow: none;
+}
+.accordion-item .accordion-button:hover { background: linear-gradient(90deg, transparent 1.5rem, var(--water) 1.5rem); }
+.accordion-item .accordion-button:focus-visible { box-shadow: none; outline: 3px solid var(--mark); outline-offset: -3px; }
+.accordion-button::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+}
+.accordion-button:not(.collapsed) { font-weight: 700; }
+.accordion-button:not(.collapsed)::before { border-color: var(--mark); background: var(--mark); }
+.accordion-button::after, .accordion-button:not(.collapsed)::after { background-image: none; content: '\F282'; font: 1rem bootstrap-icons; width: auto; height: auto; }
+.accordion-body { padding: 0 0 1.25rem 2rem; overflow-x: auto; }
+@media (max-width: 575.98px) {
+  /* Give the wide Windguru table the full screen */
+  .accordion-body { padding-left: 0; position: relative; background: #fff; }
+}
+.spot-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-bottom: .75rem; }
+.spot-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0; list-style: none; }
+.spot-links a { display: inline-block; padding-block: .6rem; }
+.widget-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding-block: .75rem; }
+.widget-status button { border-radius: .25rem; }
+
+footer { margin-top: 2.5rem; padding-block: 1rem 2rem; color: var(--quiet); font-size: .9rem; }
+footer p { margin: 0; }
+
+.rewind { unicode-bidi: bidi-override; direction: rtl; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}

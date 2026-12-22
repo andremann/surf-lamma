@@ -4,7 +4,7 @@
 <head>
     <!-- Required meta tags -->
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <link rel="preconnect" href="https://www.windguru.cz">
 
@@ -21,239 +21,76 @@
 </head>
 
 <body>
-    <nav class="navbar navbar-expand-lg navbar-light">
-        <div class="container-fluid">
+    <nav class="navbar navbar-expand navbar-light">
+        <div class="container-fluid" id="site-menu">
             <a class="navbar-brand" href="">Surf LaMMA</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
-                aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
-                            data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-geo-alt"></i> Live
-                        </a>
-                        <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-                            <li><a class="dropdown-item"
-                                    href="https://www.skylinewebcams.com/it/webcam/italia/toscana/pisa/spiaggia-tirrenia.html"
-                                    target="_blank">Tirrenia <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.citysurf.it/it/meteo/centralina-meteo-calambrone/"
-                                    target="_blank">Calambrone <i class="bi bi-graph-up"></i> <i
-                                        class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item" href="https://www.livornometeo.it" target="_blank">Livorno <i
-                                        class="bi bi-graph-up"></i> <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item" href="https://app.weathercloud.net/d3336517576#wind"
-                                    target="_blank">Tre ponti <i class="bi bi-graph-up"></i></a></li>
-                            <li><a class="dropdown-item" href="https://www.ilmolettodiantignano.it/webcam"
-                                    target="_blank">Moletto di Antignano <i class="bi bi-webcam"></i></a></li>
-                            <!-- <li><a class="dropdown-item"
-                                    href="https://www.cvantignano.it/web/webcam-antignano-livorno.html"
-                                    target="_blank">CV Antignano <i class="bi bi-webcam"></i></a></li> -->
-                            <li><a class="dropdown-item" href="https://webcamlivornomare.it" target="_blank">Hotel Rex
-                                    <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://stazioni4.soluzionimeteo.it/livorno/indexDesktop.php"
-                                    target="_blank">Calignaia <i class="bi bi-graph-up"></i> <i
-                                        class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item" href="https://www.bagnipaolieri.it/web/webcam.html"
-                                    target="_blank">Quercianella <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item" href="https://www.porticciolodelchioma.com/web/webcam/"
-                                    target="_blank">Chioma <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.skylinewebcams.com/en/webcam/italia/toscana/livorno/castiglioncello-livorno.html"
-                                    target="_blank">Quercetano <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.skylinewebcams.com/it/webcam/italia/toscana/livorno/rosignano-solvay.html"
-                                    target="_blank">Lillatro <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item" href="https://spot1.it/stazione-meteo-cecina-mare/"
-                                    target="_blank">Gorette Spot1
-                                    <i class="bi bi-graph-up"></i> <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item" href="https://www.rosignanometeo.it" target="_blank">Rosignano
-                                    <i class="bi bi-graph-up"></i> <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item" href="https://www.hoteliginepri.it/webcam"
-                                    target="_blank">Donoratico <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item" href="http://87.27.125.200:8080/video/mjpeg/stream2"
-                                    target="_blank">Donoratico 2<i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.whatsupcams.com/it/webcams/italia/toscana/san-vincenzo-it/bagno-venere-talani-livecam-san-vincenzo-livorno/"
-                                    target="_blank">San Vincenzo <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item" href="https://www.technostorm.it/webcambaratti/"
-                                    target="_blank">Baratti <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item" href="https://oltreleali.org/meteo-salivoli/"
-                                    target="_blank">Salivoli 1 <i class="bi bi-graph-up bi-webcam"></i></i></a></li>
-                            <li><a class="dropdown-item" href="http://tricse.altervista.org/template/indexDesktop.php"
-                                    target="_blank">Salivoli 2 <i class="bi bi-graph-up"></i></i></a></li>
-                            <li><a class="dropdown-item" href="https://www.pappasole.it/en/webcam-weather/"
-                                    target="_blank">Carbonifera <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item" href="https://gvlnifollonica.it/index.php
-                                    ?option=com_content&view=article&id=97&Itemid=72&lang=en&eprivacy=1"
-                                    target="_blank">Follonica <i class="bi bi-graph-up"></i></a></li>
-                            <li><a class="dropdown-item" href="https://www.marinadipuntala.com/meteo-e-webcam/"
-                                    target="_blank">Punta ala <i class="bi bi-graph-up bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.rivadelsole.it/it/webcam/webcam-spiaggia-villaggio.html"
-                                    target="_blank">Castiglione <i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.ivoplay.it/webcam/porto-castiglione-della-pescaia/"
-                                    target="_blank">Castiglione porto<i class="bi bi-webcam"></i></a></li>
-                            <li><a class="dropdown-item" href="https://www.kitesangelsbeach.it/it/live-on-beach/#top"
-                                    target="_blank">Marina di Grosseto <i class="bi bi-webcam"></i></a></li>
-                        </ul>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
-                            data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-wind"></i> Windy
-                        </a>
-                        <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-                            <li><a class="dropdown-item"
-                                    href="https://www.windy.com/43.584/10.295/arome/wind?arome,gust,43.508,10.295,11,p:kitespots"
-                                    target="_blank">Calambrone</a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.windy.com/43.511/10.318/arome/wind?arome,gust,43.485,10.368,11,p:kitespots"
-                                    target="_blank">Tre ponti</a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.windy.com/43.460/10.370/arome/wind?arome,gust,43.384,10.369,11,p:kitespots"
-                                    target="_blank">Quercianella</a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.windy.com/43.379/10.433/arome/wind?arome,gust,43.225,10.434,10,p:kitespots"
-                                    target="_blank">Lillatro</a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.windy.com/43.339/10.455/arome/wind?arome,gust,43.186,10.454,10,p:kitespots"
-                                    target="_blank">Vada</a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.windy.com/43.181/10.536/arome/wind?arome,gust,43.028,10.535,10,p:kitespots"
-                                    target="_blank">Donoratico</a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.windy.com/43.095/10.542/arome/wind?arome,gust,42.770,10.845,9,p:kitespots"
-                                    target="_blank">San Vincenzo</a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.windy.com/43.001/10.501/arome/wind?arome,gust,42.770,10.845,9,p:kitespots"
-                                    target="_blank">Baratti</a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.windy.com/42.953/10.593/arome/wind?arome,gust,42.840,10.605,11,p:kitespots"
-                                    target="_blank">Perelli</a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.windy.com/42.953/10.683/arome/wind?arome,gust,42.876,10.683,11,p:kitespots"
-                                    target="_blank">Carbonifera</a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.windy.com/42.890/10.785/arome/wind?arome,gust,42.796,10.710,11,p:kitespots"
-                                    target="_blank">Puntone</a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.windy.com/42.811/10.761/arome/wind?arome,gust,42.734,10.761,11,p:kitespots"
-                                    target="_blank">Punta ala</a></li>
-                            <li><a class="dropdown-item"
-                                    href="https://www.windy.com/42.761/10.873/arome/wind?arome,gust,42.788,10.711,11,p:kitespots"
-                                    target="_blank">Castiglione</a></li>
-                        </ul>
-                    </li>
-                </ul>
-            </div>
+            <ul class="navbar-nav">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="menuLive" role="button"
+                        data-bs-toggle="dropdown" aria-expanded="false">Live</a>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="menuLive">
+                        <li v-for="link in live" v-bind:key="link.url">
+                            <a class="dropdown-item" v-bind:href="link.url" target="_blank" rel="noopener">{{ link.name }}
+                                <live-icons v-bind:has="link.has"></live-icons></a>
+                        </li>
+                    </ul>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="menuWindy" role="button"
+                        data-bs-toggle="dropdown" aria-expanded="false">Windy</a>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="menuWindy">
+                        <li v-for="link in windy" v-bind:key="link.url">
+                            <a class="dropdown-item" v-bind:href="link.url" target="_blank" rel="noopener">{{ link.name }}</a>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
         </div>
     </nav>
-    <div class="container-fluid" id="lamma-surf">
-        <div class="row">
-            <div class="col-md-6" v-if="$route.params.model === 'ww3lrecm'">
-                <img v-if="!period" class="img-fluid mx-auto d-block"
-                    v-bind:src="'http://www.lamma.rete.toscana.it/models/' + $route.params.model + '/last/swh.' + area + '.' + $route.params.tick + '.png'"
-                    alt="Image not available" />
-
-                <img v-if="period" class="img-fluid mx-auto d-block"
-                    v-bind:src="'http://www.lamma.rete.toscana.it/models/' + $route.params.model + '/last/mwp.' + area + '.' + $route.params.tick + '.png'"
-                    alt="Image not available" />
+    <main class="container-fluid" id="lamma-surf">
+        <section aria-label="LaMMA maps">
+            <div class="maps" v-bind:class="{single: maps.length === 1}">
+                <forecast-map v-for="(map, i) in maps" v-bind:key="i" v-bind:title="map.title"
+                    v-bind:src="map_url(map.layer, tick)" v-bind:next="map_url(map.layer, tick + 1)"></forecast-map>
             </div>
-            <div class="col-md-6" v-if="$route.params.model === 'ww3lrecm'">
-                <img v-if="!gust" class="img-fluid mx-auto d-block"
-                    v-bind:src="'http://www.lamma.rete.toscana.it/models/' + $route.params.model + '/last/wind10.' + area + '.' + $route.params.tick + '.png'"
-                    alt="Image not available" />
-
-                <img v-if="gust" class="img-fluid mx-auto d-block"
-                    v-bind:src="'http://www.lamma.rete.toscana.it/models/' + $route.params.model + '/last/windgust.' + area + '.' + $route.params.tick + '.png'"
-                    alt="Image not available" />
-            </div>
-            <div class="col-md-6 offset-md-3" v-if="$route.params.model === 'ww3hrecm'">
-                <img v-if="!gust" class="img-fluid mx-auto d-block"
-                    v-bind:src="'http://www.lamma.rete.toscana.it/models/' + $route.params.model + '/last/wind10.' + area + '.' + $route.params.tick + '.png'"
-                    alt="Image not available" />
-
-                <img v-if="gust" class="img-fluid mx-auto d-block"
-                    v-bind:src="'http://www.lamma.rete.toscana.it/models/' + $route.params.model + '/last/windgust.' + area + '.' + $route.params.tick + '.png'"
-                    alt="Image not available" />
-            </div>
-        </div>
-        <div class="row">
-            <div class="col">
-                <nav aria-label="Page navigation">
-                    <ul class="pagination justify-content-center">
-                        <li class="page-item" v-bind:class="{disabled: $route.params.tick <= 12}"><button type="button"
-                                class="page-link" v-on:click="step(-12)">&lt;&lt;</button></li>
-                        <li class="page-item" v-bind:class="{disabled: $route.params.tick <= 6}"><button type="button"
-                                class="page-link" v-on:click="step(-6)">&lt;</button></li>
-                        <li class="page-item" v-bind:class="{disabled: $route.params.tick <= 1}"><button type="button"
-                                class="page-link" v-on:click="step(-1)">Previous</button></li>
-                        <li class="page-item"><button type="button" class="page-link"
-                                v-on:click="$router.push('1')">Reset</button></li>
-                        <li class="page-item"><button type="button" class="page-link" v-on:click="step(1)">Next</button>
-                        </li>
-                        <li class="page-item"><button type="button" class="page-link" v-on:click="step(6)">&gt;</button>
-                        </li>
-                        <li class="page-item"><button type="button" class="page-link"
-                                v-on:click="step(12)">&gt;&gt;</button></li>
-                    </ul>
-                </nav>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col">
-                <div class="text-center">
-                    <button v-if="$route.params.model === 'ww3lrecm'" type="button" class="btn btn-secondary"
-                        v-on:click="swap_model()">Wind HR</button>
-                    <button v-if="$route.params.model === 'ww3hrecm'" type="button" class="btn btn-primary"
-                        v-on:click="swap_model()">Wind HR</button>
-
-                    <button v-if="!period && $route.params.model === 'ww3lrecm'" type="button" class="btn btn-secondary"
-                        v-on:click="toggle_period()">Period</button>
-                    <button v-if="period && $route.params.model === 'ww3lrecm'" type="button" class="btn btn-primary"
-                        v-on:click="toggle_period()">Period</button>
-
-                    <button v-if="!gust" type="button" class="btn btn-secondary"
-                        v-on:click="toggle_gust()">Gust</button>
-                    <button v-if="gust" type="button" class="btn btn-primary" v-on:click="toggle_gust()">Gust</button>
-
-                    <button v-if="!zoom && $route.params.model === 'ww3lrecm'" type="button" class="btn btn-secondary"
-                        v-on:click="toggle_zoom()">Zoom
-                        in</button>
-                    <button v-if="zoom && $route.params.model === 'ww3lrecm'" type="button" class="btn btn-primary"
-                        v-on:click="toggle_zoom()">Zoom
-                        in</button>
+            <!-- Stays at the bottom of the screen while the maps are in view -->
+            <div class="controls">
+                <div class="stepper" role="group" aria-label="Forecast step">
+                    <button type="button" v-bind:disabled="tick <= 12" v-on:click="step(-12)" aria-label="Back 12 steps">&minus;12</button>
+                    <button type="button" v-bind:disabled="tick <= 6" v-on:click="step(-6)" aria-label="Back 6 steps">&minus;6</button>
+                    <button type="button" class="main" v-bind:disabled="tick <= 1" v-on:click="step(-1)" aria-label="Previous step"><i class="bi bi-chevron-left"></i></button>
+                    <button type="button" class="now" v-on:click="go(1)" v-bind:disabled="tick <= 1" title="Back to the first step (r)">
+                        <strong>{{ tick }}</strong> <span>{{ tick > 1 ? 'Reset' : 'Step' }}</span></button>
+                    <button type="button" class="main" v-on:click="step(1)" aria-label="Next step"><i class="bi bi-chevron-right"></i></button>
+                    <button type="button" v-on:click="step(6)" aria-label="Forward 6 steps">+6</button>
+                    <button type="button" v-on:click="step(12)" aria-label="Forward 12 steps">+12</button>
+                </div>
+                <div class="layers" role="group" aria-label="Map options">
+                    <button type="button" v-bind:aria-pressed="String(hr)" v-on:click="swap_model()" title="Shortcut: h">Wind HR</button>
+                    <button type="button" v-bind:aria-pressed="String(gust)" v-on:click="toggle_gust()" title="Shortcut: g">Gust</button>
+                    <button v-if="!hr" key="period" type="button" v-bind:aria-pressed="String(period)" v-on:click="toggle_period()" title="Shortcut: p">Period</button>
+                    <button v-if="!hr" key="zoom" type="button" v-bind:aria-pressed="String(zoom)" v-on:click="toggle_zoom()" title="Shortcut: z">Zoom in</button>
                 </div>
             </div>
-        </div>
-        <div class="row">
-            <div class="col">
-                <div>Images provided by <a target="_blank"
-                        href="http://www.lamma.rete.toscana.it/meteo/modelli/vento-e-mare">LaMMA sea and wind
-                        models</a>.
-                </div>
-                <div>
-                    For suggestions and problems, drop a message to <span class="rewind">ti.orebil _ta_ nnamerdna</span>
-                </div>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col">
-                <spot-forecasts></spot-forecasts>
-            </div>
-        </div>
-    </div>
+        </section>
+
+        <section class="spots" aria-labelledby="spotsTitle">
+            <h1 id="spotsTitle">Spots, north to south</h1>
+            <spot-forecasts></spot-forecasts>
+        </section>
+
+        <footer>
+            <p>Maps from the <a target="_blank" rel="noopener"
+                    href="http://www.lamma.rete.toscana.it/meteo/modelli/vento-e-mare">LaMMA sea and wind models</a>,
+                spot forecasts from <a target="_blank" rel="noopener" href="https://www.windguru.cz">Windguru</a>.</p>
+            <p>For suggestions and problems, drop a message to <span class="rewind">ti.orebil _ta_ nnamerdna</span></p>
+        </footer>
+    </main>
     <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/vue-router@2.0.0/dist/vue-router.min.js"></script>
+    <script src="./js/links.js"></script>
     <script src="./js/spots.js"></script>
-    <script src="./js/windguru.js"></script>
+    <script src="./js/widgets.js"></script>
     <script src="./js/app.js"></script>
 </body>
 

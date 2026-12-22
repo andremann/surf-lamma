@@ -16,7 +16,7 @@ function windguruUrl(widget) {
         .join('&');
 }
 
-Vue.component('windguru-widget', {
+Vue.component('forecast-widget', {
     props: ['widget'],
     data: () => ({ status: 'idle' }), // idle | loading | ready | error
     template: `
@@ -24,7 +24,7 @@ Vue.component('windguru-widget', {
             <div v-show="status !== 'ready'" class="widget-status" role="status">
                 <template v-if="status === 'error'">
                     Windguru did not respond.
-                    <button type="button" class="btn btn-sm btn-secondary" v-on:click="load">Retry</button>
+                    <button type="button" v-on:click="load">Retry</button>
                 </template>
                 <template v-else>
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
@@ -38,7 +38,6 @@ Vue.component('windguru-widget', {
         load() {
             if (this.status === 'loading' || this.status === 'ready') return;
             this.status = 'loading';
-
             // Windguru fills (or replaces) this element, so it is created by
             // hand to keep it out of Vue's way.
             const host = this.$refs.host;
@@ -83,20 +82,32 @@ Vue.component('spot-forecasts', {
                     v-bind:data-spot="spot.id" v-bind:aria-labelledby="'heading' + spot.id"
                     data-bs-parent="#accordion">
                     <div class="accordion-body">
-                        <div v-if="spot.widgets.length > 1" class="widget-switch btn-group btn-group-sm"
-                            role="group" v-bind:aria-label="spot.name + ' forecast model'">
-                            <button v-for="widget in spot.widgets" v-bind:key="widget.uid" type="button"
-                                class="btn" v-bind:class="selected[spot.id] === widget.uid ? 'btn-primary' : 'btn-secondary'"
-                                v-bind:aria-pressed="String(selected[spot.id] === widget.uid)"
-                                v-on:click="select(spot.id, widget.uid)">{{ widget.label }}</button>
+                        <div class="spot-bar">
+                            <div v-if="spot.widgets.length > 1" class="widget-switch" role="group" v-bind:aria-label="spot.name + ' forecast model'">
+                                <button v-for="widget in spot.widgets" v-bind:key="widget.uid" type="button"
+                                    v-bind:aria-pressed="String(selected[spot.id] === widget.uid)"
+                                    v-on:click="select(spot.id, widget.uid)">{{ widget.label }}</button>
+                            </div>
+                            <ul class="spot-links">
+                                <li v-for="link in links(spot.id)" v-bind:key="link.url">
+                                    <a v-bind:href="link.url" target="_blank" rel="noopener">{{ link.label }}
+                                        <live-icons v-if="link.has" v-bind:has="link.has"></live-icons></a>
+                                </li>
+                            </ul>
                         </div>
-                        <windguru-widget v-for="widget in spot.widgets" v-bind:key="widget.uid"
-                            v-show="selected[spot.id] === widget.uid" ref="widgets" v-bind:widget="widget"></windguru-widget>
+                        <forecast-widget v-for="widget in spot.widgets" v-bind:key="widget.uid"
+                            v-show="selected[spot.id] === widget.uid" ref="widgets" v-bind:widget="widget"></forecast-widget>
                     </div>
                 </div>
             </div>
         </div>`,
     methods: {
+        links(id) {
+            const live = LIVE_LINKS.filter(link => link.spot === id);
+            const windy = WINDY_LINKS.filter(link => link.spot === id);
+            return live.map(link => ({ url: link.url, has: link.has, label: live.length > 1 ? link.name : 'Live' }))
+                .concat(windy.map(link => ({ url: link.url, label: 'Windy' })));
+        },
         load(uid) {
             this.$refs.widgets.find(item => item.widget.uid === uid).load();
         },
@@ -112,6 +123,12 @@ Vue.component('spot-forecasts', {
     mounted() {
         this.$el.addEventListener('show.bs.collapse', event => {
             this.view(this.selected[event.target.dataset.spot]);
+        });
+
+        // A tall panel closing above can push the opened spot off screen
+        this.$el.addEventListener('shown.bs.collapse', event => {
+            const item = event.target.closest('.accordion-item');
+            if (item.getBoundingClientRect().top < 0) item.scrollIntoView();
         });
 
         let last = null;
