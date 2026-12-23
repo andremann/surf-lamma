@@ -67,7 +67,7 @@ var app = new Vue({
         maps() {
             const wind = this.gust ? {title: 'Wind gusts', layer: 'windgust'} : {title: 'Wind at 10 m', layer: 'wind10'};
             const waves = this.period ? {title: 'Wave period', layer: 'mwp'} : {title: 'Wave height', layer: 'swh'};
-            return [wind, waves];
+            return [waves, wind];
         }
     },
     methods: {
