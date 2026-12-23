@@ -73,7 +73,8 @@
 .coming-up .opener:hover { background-color: var(--water); }
 .coming-up .count { min-width: 1.4rem; padding: 0 .35rem; border-radius: 1rem; background: var(--mark); color: #fff; font-size: .8rem; line-height: 1.4rem; text-align: center; }
 .coming-up dialog { font-size: .85rem; }
-.coming-up dialog > div { padding: .75rem 1rem; }
+.coming-up dialog > div { padding: 0 1rem .75rem; }
+.coming-up header { padding-block: .25rem; }
 .coming-up h2 { font-size: 1.05rem; }
 .coming-up section { padding-block: .45rem .3rem; border-top: 1px solid var(--line); }
 .coming-up h3 { margin: 0 0 .1rem; font-size: .9rem; }
@@ -82,7 +83,8 @@
 .coming-up li .when { flex: 0 0 3.1rem; color: var(--quiet); }
 .coming-up li b { flex: 0 0 3.2rem; }
 .coming-up li .what { flex: 0 0 11.6rem; white-space: nowrap; }
-.coming-up li .bi-wind { margin-left: .5rem; }
+.coming-up li .what { display: flex; gap: .3rem; }
+.coming-up li .waves { margin-right: .5rem; }
 .coming-up li .bi-arrow-down { display: inline-block; line-height: 1; }
 .coming-up li .where { display: flex; flex-wrap: wrap; column-gap: .9rem; }
 @media (max-width: 575.98px) {

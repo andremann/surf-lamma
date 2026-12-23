@@ -197,10 +197,13 @@ footer p { margin: 0; }
 .compare-help button:not(.btn-close) { display: flex; align-items: center; gap: .35rem; min-height: 2.25rem; padding: 0; border: 0; background: none; color: var(--sea); }
 .compare-help button:hover { color: var(--mark); }
 .compare-help button span { text-decoration: underline; text-underline-offset: .15em; }
-:is(.compare-help, .coming-up) dialog { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 3rem); padding: 0; border: 0; border-radius: .5rem; color: var(--ink); overflow-y: auto; }
+:is(.compare-help, .coming-up) dialog { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 8rem); max-height: calc(100dvh - 5rem); padding: 0; border: 0; border-radius: .5rem; color: var(--ink); overflow-y: auto; }
 :is(.compare-help, .coming-up) dialog::backdrop { background: rgba(18, 48, 63, .5); }
-:is(.compare-help, .coming-up) dialog > div { padding: 1rem 1.25rem; }
-:is(.compare-help, .coming-up) header { display: flex; align-items: center; justify-content: space-between; }
+:is(.compare-help, .coming-up) dialog > div { padding: 0 1.25rem 1rem; }
+/* The title and the X stay in view. On phones 100vh is taller than what is visible
+   between the bars of the browser, 100dvh is not. */
+:is(.compare-help, .coming-up) header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding-block: .6rem; background: #fff; }
+:is(.compare-help, .coming-up) header .btn-close { flex: none; margin-right: -.5rem; padding: .75rem; }
 :is(.compare-help, .coming-up) h2 { margin: 0; font-size: 1.2rem; font-weight: 700; }
 :is(.compare-help, .coming-up) h3 { margin: 1rem 0 .35rem; font-size: 1rem; font-weight: 700; }
 :is(.compare-help, .coming-up) ul { margin: 0; padding-left: 1.1rem; }

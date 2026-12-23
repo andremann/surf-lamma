@@ -1,7 +1,7 @@
 // The good hours of the next week for every place on the map: the rings around the
 // pins and the "Coming up" list. The rules are those of the boxes in the Compare
-// table, see judge in compare.js, without the borderline ones. Each hour is judged
-// by the finest model that has it, so a link to the table lands on a box.
+// table, see judge in compare.js, without the borderline ones. The table has boxes
+// for every model; here the finest model with good hours on a day speaks for it.
 const ALERT_DAYS = 7;
 // Places without alerts: never, or not on a day when the place given here has one
 // for the same sport
@@ -26,6 +26,8 @@ const ALERT_ERRORS = [-1.28, -.52, 0, .52, 1.28]; // the middles of five equal p
 const ALERT_WAVES = ['gwam', 'ncep_gfswave016'];
 // Alerts with less trust than this are paler
 const ALERT_TRUSTED = .5;
+// and with less than this they are not shown
+const ALERT_LEAST = .2;
 
 // One request for all the places, given as positions
 function alertData(host, path, positions, from, extra) {
@@ -56,18 +58,27 @@ function placeAlerts(place, wind, waves) {
     const known = value => value !== null && value !== undefined;
     return [{ kind: 'wind', mark: 'solid', needs: [['wind', 'wind_speed_10m']] },
         { kind: 'surf', mark: 'good', needs: [['wind', 'wind_speed_10m'], ['waves', 'wave_height']] }].reduce((alerts, { kind, mark, needs }) => {
-        let run = null;
-        moments.forEach((moment, i) => {
-            const model = models.find(model => needs.every(need => known(model.get(...need)(i))));
-            if (!model || !model.marks[mark][i]) {
-                run = null;
-                return;
+        const covers = models.map(model => moments.map((moment, i) => needs.every(need => known(model.get(...need)(i)))));
+        const good = models.map((model, m) => moments.map((moment, i) => covers[m][i] && model.marks[mark][i]));
+        const day = i => wind.time[i].slice(0, 10);
+        // The finer models have the last word on a day, up to where they end
+        const settled = (m, i) => models.slice(0, m).some((model, finer) => covers[finer][i] && good[finer].some((mark, k) => mark && day(k) === day(i)));
+        const taken = {};
+        models.forEach((model, m) => moments.forEach((moment, start) => {
+            if (!good[m][start] || taken[start] || settled(m, start)) return;
+            const run = { place: place.id, kind: kind, hours: [] };
+            let from = m;
+            for (let i = start; i < moments.length && !taken[i]; i++) {
+                // Where a model ends in the middle of good hours, the next one goes on
+                while (from < models.length && !covers[from][i]) from++;
+                if (from === models.length || !good[from][i]) break;
+                const value = (source, field) => models[from].get(source, field)(i);
+                taken[i] = true;
+                run.hours.push({ time: moments[i], model: models[from].label, wind: value('wind', 'wind_speed_10m'), gusts: value('wind', 'wind_gusts_10m'), direction: value('wind', 'wind_direction_10m'),
+                    height: value('waves', 'wave_height'), period: value('waves', 'wave_period') });
             }
-            const value = (from, field) => model.get(from, field)(i);
-            if (!run) alerts.push(run = { place: place.id, kind: kind, hours: [] });
-            run.hours.push({ time: moment, model: model.label, wind: value('wind', 'wind_speed_10m'), gusts: value('wind', 'wind_gusts_10m'), direction: value('wind', 'wind_direction_10m'),
-                height: value('waves', 'wave_height'), period: value('waves', 'wave_period') });
-        });
+            if (run.hours.length) alerts.push(run);
+        }));
         return alerts;
     }, []);
 }
@@ -114,7 +125,7 @@ function trustAlerts(alerts, wind, waves) {
     const place = alert => PLACES.findIndex(place => place.id === alert.place);
     const trust = (alert, runs) => alertTrust(alert, wind[place(alert)], waves && waves[place(alert)], runs);
     alerts.forEach(alert => { alert.trust = trust(alert); });
-    const open = comingAlerts(alerts).filter(alert => alert.trust === null);
+    const open = comingAlerts(alerts, true).filter(alert => alert.trust === null && ALERT_SKIP[alert.place] !== 'always');
     if (!open.length) return Promise.resolve(true);
     const cells = open.map(alert => String(runCell(PLACES[place(alert)]))).filter((cell, i, all) => all.indexOf(cell) === i);
     return alertData('ensemble-api', 'ensemble', cells.map(cell => cell.split(',')), 'wind', {
@@ -137,7 +148,7 @@ function trustText(trust) {
 const ALERTS_KEPT = 'surf-lamma-alerts';
 function loadAlerts() {
     // Other places or rules make what was kept useless
-    const key = JSON.stringify([PLACES.map(place => [place.id, place.at]), PROMISING, WINDY, ALERT_DAYS, 'trust 2, direction']);
+    const key = JSON.stringify([PLACES.map(place => [place.id, place.at]), PROMISING, WINDY, ALERT_DAYS, 'finest good model']);
     try {
         const kept = JSON.parse(localStorage.getItem(ALERTS_KEPT));
         if (kept && kept.key === key && Date.now() - kept.time < HOUR) return Promise.resolve({ alerts: kept.alerts, waves: true });
@@ -161,10 +172,11 @@ function italian(moment, options) {
     return new Date(moment).toLocaleString('en-GB', Object.assign({ timeZone: 'Europe/Rome' }, options)).replace(',', '');
 }
 
-// What is left of the alerts from now to a week ahead, with the words to show them
-function comingAlerts(alerts) {
+// What is left of the alerts from now to a week ahead, with the words to show them.
+// `all` includes those that are not shown.
+function comingAlerts(alerts, all) {
     const start = Math.floor(Date.now() / HOUR) * HOUR;
-    return alerts.map(alert => {
+    const coming = alerts.map(alert => {
         const hours = alert.hours.filter(hour => hour.time >= start && hour.time < start + ALERT_DAYS * 24 * HOUR);
         if (!hours.length) return null;
         const hour = moment => italian(moment, { hour: '2-digit' });
@@ -177,9 +189,13 @@ function comingAlerts(alerts) {
             rough: alert.trust === null || alert.trust < ALERT_TRUSTED,
             link: '#' + alert.place + '/' + hours[0].model + '@' + hourText(hours[0].time)
         };
-    }).filter(Boolean).filter((alert, i, all) => {
+    }).filter(Boolean).sort((a, b) => a.start - b.start);
+    if (all) return coming;
+    // Without a trust, for lack of data, they stay
+    const likely = coming.filter(alert => alert.trust === null || alert.trust >= ALERT_LEAST);
+    return likely.filter(alert => {
         const instead = ALERT_SKIP[alert.place];
-        return instead !== 'always' && !all.some(other => other.place === instead && other.day === alert.day && other.kind === alert.kind);
+        return instead !== 'always' && !likely.some(other => other.place === instead && other.day === alert.day && other.kind === alert.kind);
     });
 }
 
@@ -235,18 +251,18 @@ Vue.component('coming-up', {
                             <ul>
                                 <li v-for="line in group.lines" v-bind:key="line.key" v-bind:class="{rough: line.rough}">
                                     <span class="when">{{ line.span }}</span> <b>{{ line.sure && '(' + line.sure + ')' }}</b>
-                                    <span class="what"><template v-if="group.kind === 'surf'">{{ line.height }} m {{ line.period }} s <i class="bi bi-wind" role="img" aria-label="Wind"></i></template>
+                                    <span class="what"><span v-if="group.kind === 'surf'" class="waves">{{ line.height }} m {{ line.period }} s</span>
                                         <span v-bind:title="'Mean wind from ' + line.from.name + ', ' + line.from.degrees + '°'"><i class="bi bi-arrow-down" aria-hidden="true" v-bind:style="{transform: 'rotate(' + line.from.degrees + 'deg)'}"></i> {{ line.from.name }}</span>
-                                        {{ line.wind }} kt<template v-if="group.kind === 'wind'">, gusts {{ line.gusts }}</template></span>
+                                        <span>{{ line.wind }} kt<template v-if="group.kind === 'wind'">, gusts {{ line.gusts }}</template></span></span>
                                     <span class="where"><a v-for="alert in line.alerts" v-bind:key="alert.link" v-bind:href="alert.link" v-bind:title="alert.values" v-on:click="$refs.list.close()">{{ alert.name }}</a></span>
                                 </li>
                             </ul>
                         </section>
                         <details>
                             <summary>How to read this</summary>
-                            <p>The % is trust: how many forecasts agree, out of all the models for the first three days or so, then of 51 runs of ECMWF. It is an estimate, and rougher for surf. Below 50% is paler.</p>
+                            <p>The % is trust: how many forecasts agree, out of all the models for the first three days or so, then of 51 runs of ECMWF. It is an estimate, and rougher for surf. Below 50% is paler, and below 20% is left out.</p>
                             <p>Waves, period, wind and gusts are the highest of those hours. The wind direction is the mean: SW comes from the south-west, and the arrow points where it goes.</p>
-                            <p>The rules are those of the boxes in the Compare table, borderline ones left out. Hours are in Italian time. Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+                            <p>The rules are those of the boxes in the Compare table, borderline ones left out. The alert is for the most detailed model with good hours that day. Hours are in Italian time. Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
                         </details>
                     </template>
                 </div>
