@@ -49,7 +49,9 @@ function aromeHd(spot) {
 
 const SPOTS = [
     {
-        id: '3P', name: 'Tre ponti', at: [43.5105, 10.3189], widgets: [
+        id: '3P', name: 'Tre ponti', at: [43.5105, 10.3189],
+        windy: 'https://www.windy.com/43.511/10.319/wind?arome,43.507,10.320,16,p:kitespots',
+        widgets: [
             { label: 'WG', spot: 48999, model: 100, uid: 'wg_fwdg_48999_100_1670408121149', options: { fhours: 336 } },
             aromeHd(48999)
         ]
