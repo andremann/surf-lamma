@@ -148,7 +148,7 @@ function trustText(trust) {
 const ALERTS_KEPT = 'surf-lamma-alerts';
 function loadAlerts() {
     // Other places or rules make what was kept useless
-    const key = JSON.stringify([PLACES.map(place => [place.id, place.at]), PROMISING, WINDY, ALERT_DAYS, 'finest good model']);
+    const key = JSON.stringify([PLACES.map(place => [place.id, place.at]), PROMISING, WINDY, PROMISING_HOURS, ALERT_DAYS, 'finest good model']);
     try {
         const kept = JSON.parse(localStorage.getItem(ALERTS_KEPT));
         if (kept && kept.key === key && Date.now() - kept.time < HOUR) return Promise.resolve({ alerts: kept.alerts, waves: true });

@@ -51,6 +51,9 @@ const PROMISING = { height: .6, period: 7, wind: 10, landWind: 18, land: [10, 13
 // nothing better next to it
 const WINDY = { wind: 12, gustyWind: 11, gusts: 15 };
 
+// Good hours in a row need at least this many by day to count
+const PROMISING_HOURS = 2;
+
 function promising(height, period, wind, direction) {
     if ([height, period, wind, direction].some(value => value === null || value === undefined)) return false;
     const fromLand = direction >= PROMISING.land[0] && direction <= PROMISING.land[1];
@@ -86,7 +89,14 @@ function isNight(moment, at) {
 function judge(hours, get) {
     // By day, plus the hour before sunrise and the one after sunset if the
     // daytime hour next to them is just as good
-    const lit = marks => marks.map((mark, i) => mark && (!hours[i].night || [i - 1, i + 1].some(near => marks[near] && !hours[near].night)));
+    const near = marks => marks.map((mark, i) => mark && (!hours[i].night || [i - 1, i + 1].some(near => marks[near] && !hours[near].night)));
+    const run = (marks, i) => {
+        let [from, to] = [i, i];
+        while (marks[from - 1]) from--;
+        while (marks[to + 1]) to++;
+        return [from, to + 1];
+    };
+    const lit = all => near(all).map((mark, i, marks) => mark && hours.slice(...run(marks, i)).filter(hour => !hour.night).length >= PROMISING_HOURS);
     const [height, period] = ['wave_height', 'wave_period'].map(field => get('waves', field));
     const [speed, direction, gusts] = ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m'].map(field => get('wind', field));
     const good = lit(hours.map((hour, i) => promising(height(i), period(i), speed(i), direction(i))));
@@ -94,11 +104,7 @@ function judge(hours, get) {
     const windy = lit(hours.map((hour, i) => enough[i] || (Math.round(speed(i)) >= WINDY.gustyWind && Math.round(gusts(i)) >= WINDY.gusts)));
     // Hours that only the gusts make good, with no better ones in the same run
     const gusty = windy.map((mark, i) => {
-        if (!mark) return false;
-        let [from, to] = [i, i];
-        while (windy[from - 1]) from--;
-        while (windy[to + 1]) to++;
-        return !enough.slice(from, to + 1).includes(true);
+        return mark && !enough.slice(...run(windy, i)).includes(true);
     });
     return { good: good, solid: windy.map((mark, i) => mark && !gusty[i]), gusty: gusty };
 }
@@ -244,7 +250,7 @@ function compareTable([wind, waves], at) {
 
 // The link next to the tabs that opens the explanation of the table
 Vue.component('compare-help', {
-    data: () => ({ promising: PROMISING, windy: WINDY }),
+    data: () => ({ promising: PROMISING, windy: WINDY, hours: PROMISING_HOURS }),
     template: `
         <div class="compare-help">
             <button type="button" title="How to read the table" v-on:click="$refs.help.showModal()"><i class="bi bi-info-circle" aria-hidden="true"></i> <span>How to read this</span></button>
@@ -260,7 +266,7 @@ Vue.component('compare-help', {
                         <li><span class="key surfing">Surfing</span> waves from {{ promising.height }} m and {{ promising.period }} s, with wind up to {{ promising.wind }} knots, or {{ promising.landWind }} from the land.</li>
                         <li><span class="key windsurfing">Windsurfing and wingfoiling</span> wind from {{ windy.wind }} knots.</li>
                         <li><span class="key windsurfing gusty">Borderline</span> wind from {{ windy.gustyWind }} knots with gusts from {{ windy.gusts }}.</li>
-                        <li>Only by day, plus the hour before sunrise and the one after sunset if the daytime hour next to them is good too.</li>
+                        <li>For at least {{ hours }} hours in a row by day, plus the hour before sunrise and the one after sunset if the daytime hour next to them is good too.</li>
                     </ul>
                     <h3>The table</h3>
                     <ul>
