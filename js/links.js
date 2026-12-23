@@ -1,4 +1,4 @@
-// Live and Windy links, listed north to south. Live links make up the Live menu.
+// Live links, listed north to south. They make up the Live menu.
 // `spot` is an id from spots.js: the link then appears in that spot's panel.
 // `at` is the position on the map page, approximate, for links without a `spot`.
 // Links with the same position share a pin.
@@ -35,17 +35,7 @@ const LIVE_LINKS = [
     { name: 'Marina di Grosseto', has: ['webcam'], at: [42.7357, 10.9538], windguru: 658834, url: 'https://www.kitesangelsbeach.it/it/live-on-beach/#top' }
 ];
 
-const WINDY_LINKS = [
-    { name: 'Tre ponti', spot: '3P', url: 'https://www.windy.com/43.511/10.318/arome/wind?arome,gust,43.485,10.368,11,p:kitespots' },
-    { name: 'Quercianella', spot: 'Quercianella', url: 'https://www.windy.com/43.460/10.370/arome/wind?arome,gust,43.384,10.369,11,p:kitespots' },
-    { name: 'Lillatro', spot: 'Lillatro', url: 'https://www.windy.com/43.379/10.433/arome/wind?arome,gust,43.225,10.434,10,p:kitespots' },
-    { name: 'Vada', spot: 'Vada', url: 'https://www.windy.com/43.339/10.455/arome/wind?arome,gust,43.186,10.454,10,p:kitespots' },
-    { name: 'Donoratico', spot: 'Donoratico', url: 'https://www.windy.com/43.181/10.536/arome/wind?arome,gust,43.028,10.535,10,p:kitespots' },
-    { name: 'San Vincenzo', spot: 'Sanvi', url: 'https://www.windy.com/43.095/10.542/arome/wind?arome,gust,42.770,10.845,9,p:kitespots' },
-    { name: 'Baratti', spot: 'Baratti', url: 'https://www.windy.com/43.001/10.501/arome/wind?arome,gust,42.770,10.845,9,p:kitespots' },
-    { name: 'Perelli', spot: 'Perelli', url: 'https://www.windy.com/42.953/10.593/arome/wind?arome,gust,42.840,10.605,11,p:kitespots' },
-    { name: 'Carbonifera', spot: 'Carbonifera', url: 'https://www.windy.com/42.953/10.683/arome/wind?arome,gust,42.876,10.683,11,p:kitespots' },
-    { name: 'Puntone', spot: 'Puntone', url: 'https://www.windy.com/42.890/10.785/arome/wind?arome,gust,42.796,10.710,11,p:kitespots' },
-    { name: 'Punta ala', spot: 'PuntaAla', url: 'https://www.windy.com/42.811/10.761/arome/wind?arome,gust,42.734,10.761,11,p:kitespots' },
-    { name: 'Castiglione', spot: 'Castiglione', url: 'https://www.windy.com/42.761/10.873/arome/wind?arome,gust,42.788,10.711,11,p:kitespots' }
-];
+// Windy's AROME wind map with its kite spots, centred on a position
+function windyUrl(at) {
+    return 'https://www.windy.com/?arome,' + at.map(degrees => degrees.toFixed(3)).join(',') + ',11,p:kitespots';
+}

@@ -26,6 +26,11 @@
 .far .pin i { display: none; }
 .pin:hover, .pin.open { background: var(--mark); z-index: 1000 !important; }
 
+.place-title { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.place-title a { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; color: var(--sea); white-space: nowrap; }
+.place-title a:hover { color: var(--mark); }
+.place-title a i:last-child { font-size: .8em; }
+.place-title h1 { margin: 0; }
 .place-list, .live-list { margin: .75rem 0; padding: 0; list-style: none; }
 .place-list button, .live-list a {
   display: flex;

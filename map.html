@@ -59,20 +59,17 @@
             </template>
             <template v-else>
                 <button type="button" class="back" v-on:click="open(null)"><i class="bi bi-chevron-left" aria-hidden="true"></i> All spots</button>
-                <h1>{{ place.name }}</h1>
+                <div class="place-title">
+                    <h1>{{ place.name }}</h1>
+                    <a v-bind:href="place.windy" target="_blank" rel="noopener" title="Wind map on Windy"><i class="bi bi-wind" aria-hidden="true"></i> Windy <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+                </div>
                 <p v-if="!place.live.length" class="spot-note">No webcam or wind station listed here. Nearest: <button type="button" class="link"
                         v-on:click="open(nearest.id)">{{ nearest.name }}</button></p>
-                <ul v-if="place.live.length || place.windy.length" class="live-list">
+                <ul v-if="place.live.length" class="live-list">
                     <li v-for="link in place.live" v-bind:key="link.url">
                         <a v-bind:href="link.url" target="_blank" rel="noopener">
                             <live-icons v-bind:has="link.has"></live-icons>
                             <span><strong>{{ link.name }}</strong> {{ offers(link) }}</span>
-                            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
-                    </li>
-                    <li v-for="link in place.windy" v-bind:key="link.url">
-                        <a v-bind:href="link.url" target="_blank" rel="noopener">
-                            <i class="bi bi-wind live-icons" aria-hidden="true"></i>
-                            <span><strong>Windy</strong> forecast</span>
                             <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
                     </li>
                 </ul>

@@ -5,17 +5,17 @@ const PLACES = SPOTS.map(spot => ({
     id: spot.id,
     name: spot.name,
     at: spot.at,
-    live: LIVE_LINKS.filter(link => link.spot === spot.id),
-    windy: WINDY_LINKS.filter(link => link.spot === spot.id)
+    live: LIVE_LINKS.filter(link => link.spot === spot.id)
 }));
 
 LIVE_LINKS.filter(link => link.at).forEach(link => {
     const same = PLACES.find(place => String(place.at) === String(link.at));
     if (same) same.live.push(link);
-    else PLACES.push({ id: link.name.replace(/\W+/g, '-'), name: link.name.replace(/ \d+$/, ''), at: link.at, live: [link], windy: [] });
+    else PLACES.push({ id: link.name.replace(/\W+/g, '-'), name: link.name.replace(/ \d+$/, ''), at: link.at, live: [link] });
 });
 
 PLACES.forEach(place => {
+    place.windy = windyUrl(place.at);
     place.has = ['station', 'webcam'].filter(kind => place.live.some(link => link.has.includes(kind)));
 });
 // Approximate, in km: enough to compare places along this coast
