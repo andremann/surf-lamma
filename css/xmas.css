@@ -1,0 +1,27 @@
+/* Christmas decorations, only while js/xmas.js puts the class xmas on the page */
+.xmas .navbar { position: relative; z-index: 1010; }
+.xmas #site-menu { position: relative; z-index: 1; }
+.xmas-snow, .xmas-lights { position: absolute; left: 0; right: 0; pointer-events: none; }
+.xmas-snow { top: 0; bottom: 0; overflow: hidden; }
+.xmas-flake { position: absolute; border-radius: 50%; background: #fff; }
+/* Hangs from the sand line under the header */
+.xmas-lights { top: calc(100% + 3px); height: 18px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18' viewBox='0 0 120 18'%3E%3Cpath d='M0 1Q30 9 60 1Q90 9 120 1' fill='none' stroke='%2312303f' stroke-width='1.2'/%3E%3C/svg%3E") repeat-x; }
+.xmas-lights::before, .xmas-lights::after { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18' viewBox='0 0 120 18'%3E%3Ccircle cx='15' cy='9' r='6' fill='%23e5383b' opacity='.25'/%3E%3Crect x='13.5' y='3' width='3' height='3' fill='%2312303f'/%3E%3Cellipse cx='15' cy='9' rx='2.8' ry='4' fill='%23e5383b'/%3E%3Ccircle cx='75' cy='9' r='6' fill='%233a9ad9' opacity='.25'/%3E%3Crect x='73.5' y='3' width='3' height='3' fill='%2312303f'/%3E%3Cellipse cx='75' cy='9' rx='2.8' ry='4' fill='%233a9ad9'/%3E%3C/svg%3E") repeat-x; }
+.xmas-lights::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18' viewBox='0 0 120 18'%3E%3Ccircle cx='45' cy='9' r='6' fill='%23f5b301' opacity='.25'/%3E%3Crect x='43.5' y='3' width='3' height='3' fill='%2312303f'/%3E%3Cellipse cx='45' cy='9' rx='2.8' ry='4' fill='%23f5b301'/%3E%3Ccircle cx='105' cy='9' r='6' fill='%232fa84f' opacity='.25'/%3E%3Crect x='103.5' y='3' width='3' height='3' fill='%2312303f'/%3E%3Cellipse cx='105' cy='9' rx='2.8' ry='4' fill='%232fa84f'/%3E%3C/svg%3E"); }
+.xmas .navbar-brand { position: relative; }
+.xmas .navbar-brand::before { content: ''; position: absolute; left: .55rem; top: -.2rem; width: 1.45rem; height: 1.06rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='22' viewBox='0 0 30 22'%3E%3Cpath d='M4 17C6 7 13 1 20 3C25 4 27 8 27 12L23 10C23 13 24 15 25 17Z' fill='%23d62839'/%3E%3Crect x='1' y='15' width='26' height='6' rx='3' fill='%23fff'/%3E%3Ccircle cx='26.500' cy='13' r='3.300' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat; transform: rotate(8deg); }
+@media (max-width: 575.98px) {
+  .xmas .navbar-brand::before { left: .4rem; width: 1.2rem; height: .88rem; }
+}
+/* The logo is hidden on the narrowest screens */
+@media (max-width: 349.98px) {
+  .xmas .navbar-brand::before { display: none; }
+}
+/* Still for those who ask for less motion */
+@media (prefers-reduced-motion: no-preference) {
+  .xmas-flake { top: -6px !important; animation: xmas-fall linear infinite; }
+  .xmas-lights::before, .xmas-lights::after { animation: xmas-glow 3s ease-in-out infinite alternate; }
+  .xmas-lights::after { animation-delay: -3s; }
+}
+@keyframes xmas-fall { to { transform: translate(18px, 90px); } }
+@keyframes xmas-glow { from { opacity: 1; } to { opacity: .45; } }
