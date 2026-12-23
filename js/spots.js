@@ -3,7 +3,7 @@
 // automatically. `spot`, `model` and `uid` come from the embed code Windguru
 // gives you (the s=, m= and uid= values). Anything in `options` overrides the
 // defaults. A spot with several widgets gets a button for each, named by
-// `label`; the first one is shown by default.
+// `label`, after the Compare table, which is shown first.
 // `at` is the position on the map page; `forecastAt` is where the Windguru
 // forecast is for, if that is somewhere else.
 // `windy` is the address for the Windy forecast, see links.js.

@@ -1,6 +1,6 @@
 // The spot map: a pin for each spot in spots.js, plus one for each live link in
 // links.js that does not belong to a spot. The open place is kept in the
-// address (map.html#Baratti), so it can be shared.
+// address (/#Baratti), so it can be shared.
 const PLACES = SPOTS.map(spot => ({
     id: spot.id,
     name: spot.name,
@@ -132,7 +132,7 @@ new Vue({
     el: '#spot-map',
     data: {
         id: null,
-        chosen: 'WG', // the label of a Windguru widget, Compare or LaMMA
+        chosen: 'Compare', // the label of a Windguru widget, Compare or LaMMA
         filter: 'all',
         filters: [{ id: 'all', label: 'All' }, { id: 'webcam', label: 'Webcam' }, { id: 'station', label: 'Wind station' }]
     },
@@ -144,9 +144,9 @@ new Vue({
             return PLACES.filter(place => place.live.length).sort((a, b) => away(a) - away(b))[0];
         },
         tabs() {
-            return this.place.widgets.map(widget => widget.label).concat('Compare', 'LaMMA');
+            return ['Compare'].concat(this.place.widgets.map(widget => widget.label), 'LaMMA');
         },
-        // Not every place has every forecast: the first is WG, or Compare without it
+        // Not every place has every forecast: without the chosen one it is Compare
         tab() {
             return !this.place || this.tabs.includes(this.chosen) ? this.chosen : this.tabs[0];
         },

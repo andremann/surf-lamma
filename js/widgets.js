@@ -1,10 +1,7 @@
-// Loads Windguru widgets on demand: a spot is fetched the first time its panel
-// is opened, then kept. If a spot has several widgets, only the selected one is
-// fetched. The last viewed widget is also fetched in the background on the next
-// visit, so it is usually ready by the time its panel is opened.
-// The Compare tab (compare.js) needs no Windguru.
+// Loads Windguru widgets on demand: each is fetched the first time its tab is
+// chosen, then kept. The Compare tab (compare.js), the one open at first, needs
+// no Windguru.
 const COMPARE = 'Compare';
-const LAST_WIDGET_KEY = 'surf-lamma:last-widget';
 
 function windguruUrl(widget) {
     const params = Object.assign(
@@ -70,7 +67,7 @@ Vue.component('forecast-widget', {
 Vue.component('spot-forecasts', {
     data: () => ({
         spots: SPOTS,
-        selected: Object.fromEntries(SPOTS.map(spot => [spot.id, spot.widgets.length ? spot.widgets[0].uid : COMPARE])),
+        selected: Object.fromEntries(SPOTS.map(spot => [spot.id, COMPARE])),
         compared: Object.fromEntries(SPOTS.map(spot => [spot.id, false])) // table asked for
     }),
     template: `
@@ -87,11 +84,11 @@ Vue.component('spot-forecasts', {
                     <div class="accordion-body">
                         <div class="spot-bar">
                             <div class="widget-switch" role="group" v-bind:aria-label="spot.name + ' forecast model'">
+                                <button type="button" v-bind:aria-pressed="String(selected[spot.id] === 'Compare')"
+                                    v-on:click="select(spot.id, 'Compare')">Compare</button>
                                 <button v-for="widget in spot.widgets" v-bind:key="widget.uid" type="button"
                                     v-bind:aria-pressed="String(selected[spot.id] === widget.uid)"
                                     v-on:click="select(spot.id, widget.uid)">{{ widget.label }}</button>
-                                <button type="button" v-bind:aria-pressed="String(selected[spot.id] === 'Compare')"
-                                    v-on:click="select(spot.id, 'Compare')">Compare</button>
                             </div>
                             <compare-help v-if="selected[spot.id] === 'Compare'"></compare-help>
                             <ul class="spot-links">
@@ -122,10 +119,6 @@ Vue.component('spot-forecasts', {
             const uid = this.selected[id];
             if (uid === COMPARE) this.compared[id] = true;
             else this.load(uid);
-            try {
-                if (uid === COMPARE) localStorage.removeItem(LAST_WIDGET_KEY);
-                else localStorage.setItem(LAST_WIDGET_KEY, uid);
-            } catch (e) { /* storage blocked */ }
         },
         select(id, uid) {
             this.selected[id] = uid;
@@ -142,13 +135,5 @@ Vue.component('spot-forecasts', {
             const item = event.target.closest('.accordion-item');
             if (item.getBoundingClientRect().top < 0) item.scrollIntoView();
         });
-
-        let last = null;
-        try { last = localStorage.getItem(LAST_WIDGET_KEY); } catch (e) { /* storage blocked */ }
-        const spot = this.spots.find(spot => spot.widgets.some(widget => widget.uid === last));
-        if (spot) {
-            this.selected[spot.id] = last;
-            this.load(last);
-        }
     }
 });
