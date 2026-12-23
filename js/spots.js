@@ -23,6 +23,8 @@ const WINDGURU_DEFAULTS = {
     p: 'WINDSPD,GUST,SMER,HTSGW,PERPW,DIRPW,SWELL1,SWPER1,SWDIR1,SWELL2,SWPER2,SWDIR2,TMP,WCHILL,CDC,APCP1s,RATING'
 };
 
+// Windguru allows 20 different forecasts per domain, counting those in links.js
+// too. If each model of a spot counts, there are 19: only Tre ponti has AROME-HD.
 // WG and AROME-HD forecasts for a Windguru spot number (the number in the address
 // of the spot's page, windguru.cz/<number>). The uid only has to be unique on the
 // page; it follows the format of Windguru's own embed codes.
@@ -53,35 +55,30 @@ const SPOTS = [
     },
     {
         id: 'Quercianella', name: 'Quercianella', at: [43.4588, 10.3650], widgets: [
-            { label: 'WG', spot: 49000, model: 100, uid: 'wg_fwdg_49000_100_1694415054160', options: { fhours: 336 } },
-            aromeHd(49000)
+            { label: 'WG', spot: 49000, model: 100, uid: 'wg_fwdg_49000_100_1694415054160', options: { fhours: 336 } }
         ]
     },
     {
         id: 'Lillatro', name: 'Lillatro', at: [43.3818, 10.4305], forecastAt: [43.3572, 10.4443],
         note: 'This Windguru forecast is for Vada, about 3 km away.',
         widgets: [
-            // Same forecasts as Vada, so they need a uid of their own
-            Object.assign(wg(1354841), { uid: 'wg_fwdg_1354841_100_1740142617594' }),
-            Object.assign(aromeHd(1354841), { uid: 'wg_fwdg_1354841_52_1740142617594' })
+            // Same forecast as Vada, so it needs a uid of its own
+            Object.assign(wg(1354841), { uid: 'wg_fwdg_1354841_100_1740142617594' })
         ]
     },
     {
         id: 'Vada', name: 'Vada', at: [43.3572, 10.4443], widgets: [
-            wg(1354841),
-            aromeHd(1354841)
+            wg(1354841)
         ]
     },
     {
         id: 'Bibbona', name: 'Marina di Bibbona', at: [43.2465, 10.5249], widgets: [
-            wg(49004),
-            aromeHd(49004)
+            wg(49004)
         ]
     },
     {
         id: 'Donoratico', name: 'Marina di Donoratico', at: [43.1791, 10.5365], widgets: [
-            { label: 'WG', spot: 49005, model: 100, uid: 'wg_fwdg_49005_100_1694415252564' },
-            aromeHd(49005)
+            { label: 'WG', spot: 49005, model: 100, uid: 'wg_fwdg_49005_100_1694415252564' }
         ]
     },
     {
@@ -91,21 +88,18 @@ const SPOTS = [
     },
     {
         id: 'Baratti', name: 'Baratti', at: [42.9986, 10.5100], widgets: [
-            { label: 'WG', spot: 49008, model: 100, uid: 'wg_fwdg_49008_100_1740901537473' },
-            aromeHd(49008)
+            { label: 'WG', spot: 49008, model: 100, uid: 'wg_fwdg_49008_100_1740901537473' }
         ]
     },
     {
         id: 'Perelli', name: 'Perelli', at: [42.9530, 10.5930], widgets: [
-            { label: 'WG', spot: 49009, model: 100, uid: 'wg_fwdg_49009_100_1740142045133' },
-            aromeHd(49009)
+            { label: 'WG', spot: 49009, model: 100, uid: 'wg_fwdg_49009_100_1740142045133' }
         ]
     },
     {
         id: 'Carbonifera', name: 'Carbonifera', at: [42.9500, 10.6830], forecastAt: [42.9190, 10.7570], note: 'This Windguru forecast is for Follonica, about 7 km away.',
         widgets: [
-            wg(49010),
-            aromeHd(49010)
+            wg(49010)
         ]
     },
     {
@@ -115,14 +109,12 @@ const SPOTS = [
     },
     {
         id: 'PuntaAla', name: 'Punta Ala', at: [42.8110, 10.7610], widgets: [
-            wg(49012),
-            aromeHd(49012)
+            wg(49012)
         ]
     },
     {
         id: 'Castiglione', name: 'Castiglione della Pescaia', at: [42.7610, 10.8730], widgets: [
-            { label: 'WG', spot: 719383, model: 100, uid: 'wg_fwdg_719383_100_1740142339475' },
-            aromeHd(719383)
+            { label: 'WG', spot: 719383, model: 100, uid: 'wg_fwdg_719383_100_1740142339475' }
         ]
     }
 ];

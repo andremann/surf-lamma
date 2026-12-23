@@ -2,7 +2,7 @@
 // is opened, then kept. If a spot has several widgets, only the selected one is
 // fetched. The last viewed widget is also fetched in the background on the next
 // visit, so it is usually ready by the time its panel is opened.
-// Each spot opens on the Compare tab (compare.js), which needs no Windguru.
+// The Compare tab (compare.js) needs no Windguru.
 const COMPARE = 'Compare';
 const LAST_WIDGET_KEY = 'surf-lamma:last-widget';
 
@@ -70,7 +70,7 @@ Vue.component('forecast-widget', {
 Vue.component('spot-forecasts', {
     data: () => ({
         spots: SPOTS,
-        selected: Object.fromEntries(SPOTS.map(spot => [spot.id, COMPARE])),
+        selected: Object.fromEntries(SPOTS.map(spot => [spot.id, spot.widgets.length ? spot.widgets[0].uid : COMPARE])),
         compared: Object.fromEntries(SPOTS.map(spot => [spot.id, false])) // table asked for
     }),
     template: `
