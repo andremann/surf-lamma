@@ -5,24 +5,20 @@ const PLACES = SPOTS.map(spot => ({
     id: spot.id,
     name: spot.name,
     at: spot.at,
+    windy: spot.windy,
     live: LIVE_LINKS.filter(link => link.spot === spot.id)
 }));
 
 LIVE_LINKS.filter(link => link.at).forEach(link => {
     const same = PLACES.find(place => String(place.at) === String(link.at));
     if (same) same.live.push(link);
-    else PLACES.push({ id: link.name.replace(/\W+/g, '-'), name: link.name.replace(/ \d+$/, ''), at: link.at, live: [link] });
+    else PLACES.push({ id: link.name.replace(/\W+/g, '-'), name: link.name.replace(/ \d+$/, ''), at: link.at, windy: link.windy, live: [link] });
 });
 
 PLACES.forEach(place => {
-    place.windy = windyUrl(place.at);
+    place.windy = windyUrl(place);
     place.has = ['station', 'webcam'].filter(kind => place.live.some(link => link.has.includes(kind)));
 });
-// Approximate, in km: enough to compare places along this coast
-function distance(a, b) {
-    return 111 * Math.hypot(a[0] - b[0], (a[1] - b[1]) * .73);
-}
-
 // Windguru spots to pick from: those in spots.js, and live links with their own number
 const FORECASTS = SPOTS.map(spot => ({ name: spot.name, at: spot.forecastAt || spot.at, spot: spot, widgets: spot.widgets }))
     .concat(LIVE_LINKS.filter(link => link.windguru).map(link => ({

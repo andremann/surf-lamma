@@ -112,7 +112,7 @@ Vue.component('spot-forecasts', {
         links(id) {
             const live = LIVE_LINKS.filter(link => link.spot === id);
             return live.map(link => ({ url: link.url, has: link.has, label: live.length > 1 ? link.name : 'Live' }))
-                .concat({ url: windyUrl(this.spots.find(spot => spot.id === id).at), label: 'Windy' });
+                .concat({ url: windyUrl(this.spots.find(spot => spot.id === id)), label: 'Windy' });
         },
         load(uid) {
             this.$refs.widgets.find(item => item.widget.uid === uid).load();

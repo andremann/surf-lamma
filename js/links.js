@@ -5,18 +5,20 @@
 // `windguru` is the number of the Windguru spot for that place, if there is one;
 // without it the map page shows the nearest Windguru forecast, with `false` none.
 // Windguru allows 20 different forecasts per domain, see spots.js.
+// `windy` is the address for the Windy forecast, where no kite spot of Windy's is
+// near; without it the link opens the nearest one, see windyUrl below.
 // `has` says what a live page offers: 'webcam', 'station' (wind readings), or both.
 const LIVE_LINKS = [
     { name: 'Tirrenia', has: ['webcam'], at: [43.6275, 10.2895], windguru: 48997, url: 'https://www.skylinewebcams.com/it/webcam/italia/toscana/pisa/spiaggia-tirrenia.html' },
     { name: 'Calambrone', has: ['station', 'webcam'], at: [43.5947, 10.2974], windguru: 48998, url: 'https://www.citysurf.it/it/meteo/centralina-meteo-calambrone/' },
     { name: 'Livorno', has: ['station', 'webcam'], spot: '3P', url: 'https://www.livornometeo.it' },
     { name: 'Tre ponti', has: ['station'], spot: '3P', url: 'https://app.weathercloud.net/d3336517576#wind' },
-    { name: 'Antignano', has: ['webcam'], at: [43.4964, 10.3227], windguru: false, url: 'https://rtsp.me/embed/NtednNTh/' },
+    { name: 'Antignano', has: ['webcam'], at: [43.4964, 10.3227], windy: 'https://www.windy.com/43.497/10.326/wind?arome,43.417,10.326,11,p:kitespots', windguru: false, url: 'https://rtsp.me/embed/NtednNTh/' },
     // { name: 'CV Antignano', has: ['webcam'], url: 'https://www.cvantignano.it/web/webcam-antignano-livorno.html' },
-    { name: 'Hotel Rex', has: ['webcam'], at: [43.4885, 10.3292], windguru: false, url: 'https://webcamlivornomare.it' },
-    { name: 'Calignaia', has: ['station', 'webcam'], at: [43.4651, 10.3483], windguru: false, url: 'https://stazioni4.soluzionimeteo.it/livorno/indexDesktop.php' },
+    { name: 'Hotel Rex', has: ['webcam'], at: [43.4964, 10.3227], windguru: false, url: 'https://webcamlivornomare.it' },
+    { name: 'Calignaia', has: ['station', 'webcam'], at: [43.4651, 10.3483], windy: 'https://www.windy.com/43.475/10.352/wind?arome,43.405,10.352,11,p:kitespots', windguru: false, url: 'https://stazioni4.soluzionimeteo.it/livorno/indexDesktop.php' },
     { name: 'Quercianella', has: ['webcam'], spot: 'Quercianella', url: 'https://www.bagnipaolieri.it/web/webcam.html' },
-    { name: 'Chioma', has: ['webcam'], at: [43.4482, 10.3789], windguru: false, url: 'https://www.porticciolodelchioma.com/web/webcam/' },
+    { name: 'Chioma', has: ['webcam'], at: [43.4482, 10.3789], windy: 'https://www.windy.com/43.447/10.384/wind?arome,43.377,10.384,11,p:kitespots', windguru: false, url: 'https://www.porticciolodelchioma.com/web/webcam/' },
     { name: 'Quercetano', has: ['webcam'], at: [43.4076, 10.4053], windguru: 1240006, url: 'https://www.skylinewebcams.com/en/webcam/italia/toscana/livorno/castiglioncello-livorno.html' },
     { name: 'Rosignano', has: ['station', 'webcam'], at: [43.3964, 10.4255], windguru: 1240006, url: 'https://www.rosignanometeo.it' },
     { name: 'Lillatro', has: ['webcam'], spot: 'Lillatro', url: 'https://www.skylinewebcams.com/it/webcam/italia/toscana/livorno/rosignano-solvay.html' },
@@ -25,7 +27,7 @@ const LIVE_LINKS = [
     { name: 'Donoratico 2', has: ['webcam'], spot: 'Donoratico', url: 'http://87.27.125.200:8080/video/mjpeg/stream2' },
     { name: 'San Vincenzo', has: ['webcam'], spot: 'Sanvi', url: 'https://www.whatsupcams.com/it/webcams/italia/toscana/san-vincenzo-it/bagno-venere-talani-livecam-san-vincenzo-livorno/' },
     { name: 'Baratti', has: ['webcam'], spot: 'Baratti', url: 'https://www.technostorm.it/webcambaratti/' },
-    { name: 'Salivoli 1', has: ['station', 'webcam'], at: [42.9374, 10.5058], windguru: 1300433, url: 'https://oltreleali.org/meteo-salivoli/' },
+    { name: 'Salivoli 1', has: ['station', 'webcam'], at: [42.9374, 10.5058], windy: 'https://www.windy.com/42.937/10.506/wind?arome,42.867,10.506,11,p:kitespots', windguru: 1300433, url: 'https://oltreleali.org/meteo-salivoli/' },
     { name: 'Salivoli 2', has: ['station'], at: [42.9374, 10.5058], url: 'http://tricse.altervista.org/template/indexDesktop.php' },
     { name: 'Carbonifera', has: ['webcam'], spot: 'Carbonifera', url: 'https://www.pappasole.it/en/webcam-weather/' },
     { name: 'Follonica', has: ['station'], spot: 'Carbonifera', url: 'https://gvlnifollonica.it/index.php?option=com_content&view=article&id=97&Itemid=72&lang=en&eprivacy=1' },
@@ -35,7 +37,39 @@ const LIVE_LINKS = [
     { name: 'Marina di Grosseto', has: ['webcam'], at: [42.7357, 10.9538], windguru: 658834, url: 'https://www.kitesangelsbeach.it/it/live-on-beach/#top' }
 ];
 
-// Windy's AROME wind map with its kite spots, centred on a position
-function windyUrl(at) {
-    return 'https://www.windy.com/?arome,' + at.map(degrees => degrees.toFixed(3)).join(',') + ',11,p:kitespots';
+// Approximate, in km: enough to compare places along this coast
+function distance(a, b) {
+    return 111 * Math.hypot(a[0] - b[0], (a[1] - b[1]) * .73);
+}
+
+// Windy's own kite spots along this coast, north to south
+const WINDY_SPOTS = [
+    { name: 'Marina di Pisa', at: [43.657, 10.280] },
+    { name: 'Tirrenia', at: [43.629, 10.287] },
+    { name: 'Calambrone', at: [43.584, 10.295] },
+    { name: 'Tre Ponti', at: [43.540, 10.299] },
+    { name: 'Lillatro', at: [43.379, 10.433] },
+    { name: 'Vada', at: [43.339, 10.455] },
+    { name: 'Le Gorette', at: [43.328, 10.455] },
+    { name: 'Jolly Beach', at: [43.245, 10.522] },
+    { name: 'Marina di Donoratico', at: [43.181, 10.536] },
+    { name: 'San Vincenzo', at: [43.088, 10.536] },
+    { name: 'La Torraccia', at: [43.023, 10.522] },
+    { name: 'Baratti', at: [42.997, 10.514] },
+    { name: 'Perelli', at: [42.953, 10.593] },
+    { name: 'Follonica', at: [42.922, 10.750] },
+    { name: 'Puntone di Scarlino', at: [42.890, 10.785] },
+    { name: 'Punta Ala', at: [42.811, 10.761] },
+    { name: 'Castiglione', at: [42.761, 10.873] },
+    { name: 'Kite Beach Fiumara', at: [42.730, 10.963] },
+    { name: 'Marina di Grosseto', at: [42.711, 10.983] }
+];
+
+// The Windy forecast for a place: its own address if it has one, otherwise
+// AROME winds at the nearest kite spot, with the map centred on the place
+function windyUrl(place) {
+    if (place.windy) return place.windy;
+    const spot = WINDY_SPOTS.slice().sort((a, b) => distance(a.at, place.at) - distance(b.at, place.at))[0];
+    const format = position => position.map(degrees => degrees.toFixed(3));
+    return 'https://www.windy.com/' + format(spot.at).join('/') + '/wind?arome,' + format(place.at).join(',') + ',11,p:kitespots';
 }

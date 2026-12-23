@@ -6,6 +6,7 @@
 // `label`; the first one is shown by default.
 // `at` is the position on the map page; `forecastAt` is where the Windguru
 // forecast is for, if that is somewhere else.
+// `windy` is the address for the Windy forecast, see links.js.
 // `note` is an optional line shown above the forecast.
 const WINDGURU_DEFAULTS = {
     mw: 84,
@@ -54,7 +55,9 @@ const SPOTS = [
         ]
     },
     {
-        id: 'Quercianella', name: 'Quercianella', at: [43.4588, 10.3650], widgets: [
+        id: 'Quercianella', name: 'Quercianella', at: [43.4588, 10.3650],
+        windy: 'https://www.windy.com/43.459/10.368/wind?arome,43.389,10.368,11,p:kitespots',
+        widgets: [
             { label: 'WG', spot: 49000, model: 100, uid: 'wg_fwdg_49000_100_1694415054160', options: { fhours: 336 } }
         ]
     },
@@ -97,7 +100,9 @@ const SPOTS = [
         ]
     },
     {
-        id: 'Carbonifera', name: 'Carbonifera', at: [42.9500, 10.6830], forecastAt: [42.9190, 10.7570], note: 'This Windguru forecast is for Follonica, about 7 km away.',
+        id: 'Carbonifera', name: 'Carbonifera', at: [42.9500, 10.6830],
+        windy: 'https://www.windy.com/42.953/10.683/wind?arome,42.872,10.683,11,p:kitespots',
+        forecastAt: [42.9190, 10.7570], note: 'This Windguru forecast is for Follonica, about 7 km away.',
         widgets: [
             wg(49010)
         ]
