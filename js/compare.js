@@ -40,6 +40,7 @@ const PARAMETERS = [
 ];
 const COMPARE_DAYS = 16; // as far as Open-Meteo goes; the table stops where the last model does
 const COMPARE_STEP = 1; // hours
+const COMPARE_PAST = 2; // hours shown before the current one, if they are of today
 
 // What makes an hour promising for surfing, from dawn to dusk and with the values as
 // shown in the table. Wind from the land keeps the waves clean, so it may be
@@ -117,7 +118,8 @@ function compareData(at) {
 
 function compareTable([wind, waves], at) {
     const now = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Rome' });
-    const start = now.slice(0, 10) + 'T' + String(Math.floor(now.slice(11, 13) / COMPARE_STEP) * COMPARE_STEP).padStart(2, '0');
+    const current = now.slice(0, 10) + 'T' + String(Math.floor(now.slice(11, 13) / COMPARE_STEP) * COMPARE_STEP).padStart(2, '0');
+    const start = wind.time[Math.max(0, wind.time.indexOf(current + ':00') - COMPARE_PAST)];
     const sources = { wind: wind, waves: waves };
     // The last hour with a value in any model
     const end = [wind, waves].filter(Boolean).reduce((last, source) => Object.keys(source).filter(key => key !== 'time').reduce((latest, key) => {
@@ -242,7 +244,7 @@ Vue.component('compare-help', {
                     <h3>The table</h3>
                     <ul>
                         <li>Click or tap an hour to mark it: the address of the page then links to it.</li>
-                        <li>Hours are in Italian time. Night hours are light grey.</li>
+                        <li>Hours are in Italian time. The red line is now, and night hours are light grey.</li>
                         <li>Arrows point where the wind and the waves are going.</li>
                         <li>Waves are wind sea and swell together.</li>
                         <li>Hours without clouds or rain are blank.</li>
@@ -267,7 +269,7 @@ function readMark(text) {
 // `mark` is the hour marked with a click, see readMark, or null
 Vue.component('model-compare', {
     props: ['at', 'mark'],
-    data: () => ({ status: 'loading', table: null, waves: true }), // loading | ready | error
+    data: () => ({ status: 'loading', table: null, waves: true, now: null }), // loading | ready | error
     template: `
         <div class="compare">
             <div v-if="status !== 'ready'" class="widget-status" role="status">
@@ -305,6 +307,7 @@ Vue.component('model-compare', {
                             </template>
                         </tbody>
                     </table>
+                    <div v-if="now" class="now-line" v-bind:style="now" aria-hidden="true"></div>
                 </div>
                 <p class="spot-note">Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
             </template>
@@ -341,6 +344,15 @@ Vue.component('model-compare', {
             cell.classList.add('marked');
             return cell;
         },
+        // Puts the line at the current time, between the hour before and the next
+        tell() {
+            const table = this.$refs.table;
+            if (!table || !table.offsetWidth) return; // not in view
+            const passed = (Date.now() - readHour(this.table.hours[0].utc)) / HOUR;
+            const row = table.querySelector('.hours');
+            const cell = passed >= 0 && row.cells[Math.floor(passed) + 1];
+            this.now = cell ? { left: cell.offsetLeft + passed % 1 * cell.offsetWidth + 'px', top: row.offsetTop + 'px', height: table.offsetHeight - row.offsetTop + 'px' } : null;
+        },
         // Scrolls to the marked hour
         reveal() {
             if (!this.$refs.table) return;
@@ -367,9 +379,21 @@ Vue.component('model-compare', {
                 this.waves = Boolean(data[1]);
                 this.table = compareTable(data, this.at);
                 this.status = 'ready';
-                this.$nextTick(() => this.reveal());
+                this.$nextTick(() => {
+                    this.reveal();
+                    this.sizes.disconnect();
+                    this.sizes.observe(this.$refs.table);
+                });
             }).catch(() => { this.status = 'error'; });
         }
     },
-    created() { this.load(); }
+    created() {
+        this.sizes = new ResizeObserver(() => this.tell());
+        this.clock = setInterval(() => this.tell(), 60 * 1000);
+        this.load();
+    },
+    beforeDestroy() {
+        this.sizes.disconnect();
+        clearInterval(this.clock);
+    }
 });
