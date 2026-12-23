@@ -196,30 +196,29 @@ footer p { margin: 0; }
 
 /* One block of rows for each model; the names stay in view */
 .compare-scroll { margin-block: .75rem; overflow-x: auto; }
-.compare table { border-collapse: separate; border-spacing: 0; font-size: .8rem; font-variant-numeric: tabular-nums; line-height: 1; }
-.compare td { min-width: 1.75rem; height: 1.5rem; padding: 0; border: solid var(--paper, #fff); border-width: 0 1px 1px 0; text-align: center; }
+.compare table { border-collapse: separate; border-spacing: 0; font-size: .7rem; font-variant-numeric: tabular-nums; line-height: 1; }
+.compare td { min-width: 1.45rem; height: 1.2rem; padding: 0; border: solid var(--paper, #fff); border-width: 0 1px 1px 0; text-align: center; }
 .compare td.first { border-left: 2px solid var(--quiet); }
 .compare th { padding: 0 .5rem 0 0; font-weight: 400; text-align: left; white-space: nowrap; }
-.compare tr > th:first-child { position: sticky; left: 0; z-index: 1; min-width: 9.5rem; background: var(--paper, #fff); }
-.compare .days th { height: 1.5rem; padding-bottom: .2rem; font-size: .85rem; font-weight: 800; vertical-align: bottom; }
-.compare .days th:first-child { font-size: 1.05rem; }
+.compare tr > th:first-child { position: sticky; left: 0; z-index: 1; min-width: 8.4rem; background: var(--paper, #fff); }
+.compare .days th { height: 1.3rem; padding-bottom: .15rem; font-size: .78rem; font-weight: 800; vertical-align: bottom; }
+.compare .days th:first-child { font-size: .95rem; }
 /* Some air before each model */
-.compare tbody + tbody .days th { height: 2.9rem; }
-.compare .days span { position: sticky; left: 9.7rem; }
+.compare tbody + tbody .days th { height: 2.4rem; }
+.compare .days span { position: sticky; left: 9rem; }
 .compare small { color: var(--quiet); font-weight: 400; }
-.compare .source > * { height: 1.4rem; color: var(--quiet); font-size: .7rem; vertical-align: bottom; padding-bottom: .2rem; }
-.compare .hours td { color: var(--quiet); font-size: .7rem; }
-.compare .bi { display: inline-block; font-size: 1rem; -webkit-text-stroke: .6px; }
+.compare .source > * { height: 1.2rem; color: var(--quiet); font-size: .65rem; vertical-align: bottom; padding-bottom: .2rem; }
+.compare .hours td { color: var(--quiet); font-size: .65rem; }
+.compare .bi { display: inline-block; font-size: .85rem; -webkit-text-stroke: .5px; }
 .spots .compare { --paper: var(--shallow); }
 .compare .short { display: none; }
 @media (max-width: 575.98px) {
   .compare .short { display: inline; }
   .compare .long { display: none; }
   .compare th { padding-right: .25rem; }
-  .compare tr > th:first-child { min-width: 4.9rem; }
+  .compare tr > th:first-child { min-width: 4.6rem; }
   .compare .days span { left: 5.1rem; }
-  .compare tr > th:first-child { font-size: .75rem; }
-  .compare .days th:first-child { font-size: .85rem; }
+  .compare .days th:first-child { font-size: .8rem; }
   /* Longer than the column: runs over the empty cells next to it */
-  .compare .source th span { position: absolute; left: 0; bottom: .2rem; padding-right: .25rem; background: var(--paper, #fff); font-size: .7rem; }
+  .compare .source th span { position: absolute; left: 0; bottom: .2rem; padding-right: .25rem; background: var(--paper, #fff); font-size: .65rem; }
 }
