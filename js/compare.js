@@ -331,14 +331,15 @@ Vue.component('model-compare', {
         // Directly on the page, as drawing thousands of cells again would be slow.
         // Returns the marked hour, if it is in the table.
         paint() {
-            this.$refs.table.querySelectorAll('.marked').forEach(cell => cell.classList.remove('marked'));
+            const before = this.$refs.table.querySelector('.marked');
+            if (before) before.classList.remove('marked');
             const [model, utc] = (this.mark || '').split('@');
             const body = this.$refs.table.tBodies[this.table.groups.findIndex(group => group.model.label === model)];
             const column = this.table.hours.findIndex(hour => hour.utc === utc) + 1;
             if (!body || !column) return null;
-            const cells = [...body.rows].filter(row => !row.matches('.days, .source')).map(row => row.cells[column]).filter(cell => cell && cell.colSpan === 1);
-            cells.forEach(cell => cell.classList.add('marked'));
-            return cells[0];
+            const cell = body.querySelector('.hours').cells[column];
+            cell.classList.add('marked');
+            return cell;
         },
         // Scrolls to the marked hour
         reveal() {
