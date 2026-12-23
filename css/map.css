@@ -77,12 +77,19 @@
 .coming-up h2 { font-size: 1.05rem; }
 .coming-up section { padding-block: .45rem .3rem; border-top: 1px solid var(--line); }
 .coming-up h3 { margin: 0 0 .1rem; font-size: .9rem; }
-.coming-up h3 small { color: var(--quiet); font-weight: 400; }
 .coming-up section ul { padding: 0; list-style: none; }
 .coming-up section li { display: flex; margin: 0; font-variant-numeric: tabular-nums; line-height: 1.75rem; }
 .coming-up li .when { flex: 0 0 3.1rem; color: var(--quiet); }
-.coming-up li b { flex: 0 0 3.4rem; }
+.coming-up li b { flex: 0 0 3.2rem; }
+.coming-up li .what { flex: 0 0 11.6rem; white-space: nowrap; }
+.coming-up li .bi-wind { margin-left: .5rem; }
+.coming-up li .bi-arrow-down { display: inline-block; line-height: 1; }
 .coming-up li .where { display: flex; flex-wrap: wrap; column-gap: .9rem; }
+@media (max-width: 575.98px) {
+  /* The spots under their conditions */
+  .coming-up section li { flex-wrap: wrap; line-height: 1.5rem; }
+  .coming-up li .where { flex: 0 0 100%; padding: 0 0 .15rem 3.1rem; }
+}
 .coming-up li.rough, .coming-up li.rough a:not(:hover) { color: #6f8794; }
 .coming-up li.rough b { font-weight: 400; }
 .coming-up .rough .key { border-color: color-mix(in srgb, var(--box) 45%, #fff); }

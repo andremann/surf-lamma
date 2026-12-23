@@ -65,7 +65,7 @@ function placeAlerts(place, wind, waves) {
             }
             const value = (from, field) => model.get(from, field)(i);
             if (!run) alerts.push(run = { place: place.id, kind: kind, hours: [] });
-            run.hours.push({ time: moment, model: model.label, wind: value('wind', 'wind_speed_10m'), gusts: value('wind', 'wind_gusts_10m'),
+            run.hours.push({ time: moment, model: model.label, wind: value('wind', 'wind_speed_10m'), gusts: value('wind', 'wind_gusts_10m'), direction: value('wind', 'wind_direction_10m'),
                 height: value('waves', 'wave_height'), period: value('waves', 'wave_period') });
         });
         return alerts;
@@ -137,7 +137,7 @@ function trustText(trust) {
 const ALERTS_KEPT = 'surf-lamma-alerts';
 function loadAlerts() {
     // Other places or rules make what was kept useless
-    const key = JSON.stringify([PLACES.map(place => [place.id, place.at]), PROMISING, WINDY, ALERT_DAYS, 'trust 2']);
+    const key = JSON.stringify([PLACES.map(place => [place.id, place.at]), PROMISING, WINDY, ALERT_DAYS, 'trust 2, direction']);
     try {
         const kept = JSON.parse(localStorage.getItem(ALERTS_KEPT));
         if (kept && kept.key === key && Date.now() - kept.time < HOUR) return Promise.resolve({ alerts: kept.alerts, waves: true });
@@ -172,7 +172,7 @@ function comingAlerts(alerts) {
             place: alert.place, kind: alert.kind, hours: hours, start: hours[0].time,
             day: italian(hours[0].time, { weekday: 'short', day: 'numeric', month: 'short' }),
             span: hour(hours[0].time) + '–' + hour(hours[hours.length - 1].time + HOUR),
-            values: alertValues(alert.kind, hours),
+            values: alertValues(alert.kind, hours) + (alert.kind === 'surf' ? ', wind from ' : ', from ') + meanWind(hours).name,
             trust: alert.trust, sure: trustText(alert.trust),
             rough: alert.trust === null || alert.trust < ALERT_TRUSTED,
             link: '#' + alert.place + '/' + hours[0].model + '@' + hourText(hours[0].time)
@@ -190,9 +190,23 @@ const ALERT_KINDS = {
     wind: { label: 'Wind', icon: 'bi-wind', box: 'windsurfing' }
 };
 
+const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+
+// Where the wind comes from on average, in degrees and as a compass point. Strong
+// hours count more, and 350 and 10 degrees make 0, not 180.
+function meanWind(hours) {
+    const sum = part => hours.reduce((total, hour) => total + hour.wind * part(hour.direction * Math.PI / 180), 0);
+    const degrees = (Math.atan2(sum(Math.sin), sum(Math.cos)) * 180 / Math.PI + 360) % 360;
+    return { degrees: Math.round(degrees), name: COMPASS[Math.round(degrees / 22.5) % 16] };
+}
+
+function highest(hours, field, digits) {
+    return Math.max(...hours.map(hour => hour[field] || 0)).toFixed(digits || 0);
+}
+
 function alertValues(kind, hours) {
-    const top = (field, digits) => Math.max(...hours.map(hour => hour[field] || 0)).toFixed(digits);
-    return kind === 'surf' ? 'up to ' + top('height', 1) + ' m, ' + top('period', 0) + ' s' : 'up to ' + top('wind', 0) + ' knots, gusts ' + top('gusts', 0);
+    const top = (field, digits) => highest(hours, field, digits);
+    return kind === 'surf' ? 'up to ' + top('height', 1) + ' m, ' + top('period') + ' s' : 'up to ' + top('wind') + ' knots, gusts ' + top('gusts');
 }
 
 // The button on the map with the list of what is coming. `change` gives the alerts.
@@ -217,18 +231,21 @@ Vue.component('coming-up', {
                         <p v-if="!waves" class="spot-note">Waves are not available right now: this is only about wind.</p>
                         <p v-if="!groups.length">Nothing good in sight, for now.</p>
                         <section v-for="group in groups" v-bind:key="group.key" v-bind:class="{rough: group.rough}">
-                            <h3>{{ group.day }} <span class="key" v-bind:class="kinds[group.kind].box"><i class="bi" v-bind:class="kinds[group.kind].icon" aria-hidden="true"></i> {{ kinds[group.kind].label }}</span>
-                                <small>{{ group.values }}</small></h3>
+                            <h3>{{ group.day }} <span class="key" v-bind:class="kinds[group.kind].box"><i class="bi" v-bind:class="kinds[group.kind].icon" aria-hidden="true"></i> {{ kinds[group.kind].label }}</span></h3>
                             <ul>
                                 <li v-for="line in group.lines" v-bind:key="line.key" v-bind:class="{rough: line.rough}">
                                     <span class="when">{{ line.span }}</span> <b>{{ line.sure && '(' + line.sure + ')' }}</b>
+                                    <span class="what"><template v-if="group.kind === 'surf'">{{ line.height }} m {{ line.period }} s <i class="bi bi-wind" role="img" aria-label="Wind"></i></template>
+                                        <span v-bind:title="'Mean wind from ' + line.from.name + ', ' + line.from.degrees + '°'"><i class="bi bi-arrow-down" aria-hidden="true" v-bind:style="{transform: 'rotate(' + line.from.degrees + 'deg)'}"></i> {{ line.from.name }}</span>
+                                        {{ line.wind }} kt<template v-if="group.kind === 'wind'">, gusts {{ line.gusts }}</template></span>
                                     <span class="where"><a v-for="alert in line.alerts" v-bind:key="alert.link" v-bind:href="alert.link" v-bind:title="alert.values" v-on:click="$refs.list.close()">{{ alert.name }}</a></span>
                                 </li>
                             </ul>
                         </section>
                         <details>
-                            <summary>What the % means</summary>
-                            <p>Trust: how many forecasts agree, out of all the models for the first three days or so, then of 51 runs of ECMWF. It is an estimate, and rougher for surf. Below 50% is paler.</p>
+                            <summary>How to read this</summary>
+                            <p>The % is trust: how many forecasts agree, out of all the models for the first three days or so, then of 51 runs of ECMWF. It is an estimate, and rougher for surf. Below 50% is paler.</p>
+                            <p>Waves, period, wind and gusts are the highest of those hours. The wind direction is the mean: SW comes from the south-west, and the arrow points where it goes.</p>
                             <p>The rules are those of the boxes in the Compare table, borderline ones left out. Hours are in Italian time. Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
                         </details>
                     </template>
@@ -247,7 +264,6 @@ Vue.component('coming-up', {
                 group.alerts.push(Object.assign({ name: PLACES.find(place => place.id === alert.place).name }, alert));
             });
             groups.forEach(group => {
-                group.values = alertValues(group.kind, [].concat(...group.alerts.map(alert => alert.hours)));
                 group.rough = group.alerts.every(alert => alert.rough);
                 // Spots with the same hours and trust share a line, the most trusted first
                 group.lines = [];
@@ -257,6 +273,10 @@ Vue.component('coming-up', {
                     if (!line) group.lines.push(line = { key: key, span: alert.span, sure: alert.sure, trust: alert.trust, rough: true, alerts: [] });
                     line.rough = line.rough && alert.rough;
                     line.alerts.push(alert);
+                });
+                group.lines.forEach(line => {
+                    const hours = [].concat(...line.alerts.map(alert => alert.hours));
+                    Object.assign(line, { from: meanWind(hours), wind: highest(hours, 'wind'), gusts: highest(hours, 'gusts'), height: highest(hours, 'height', 1), period: highest(hours, 'period') });
                 });
                 group.lines.sort((a, b) => b.trust - a.trust);
             });
