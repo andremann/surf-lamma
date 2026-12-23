@@ -1,7 +1,8 @@
 // The spot map: a pin for each spot in spots.js, plus one for each live link in
 // links.js that does not belong to a spot. What is open is kept in the address,
 // so it can be shared: #place/tab/LaMMA map/hour, up to the last one that is not
-// the default. For example #Baratti, or #Baratti/LaMMA/gusts/2026-12-24T14Z.
+// the default. For example #Baratti, or #Baratti/LaMMA/gusts/2026-12-24T14Z. An
+// hour marked in the Compare table is like #Baratti/ECMWF@2026-12-24T14Z.
 const PLACES = SPOTS.map(spot => ({
     id: spot.id,
     name: spot.name,
@@ -145,6 +146,7 @@ new Vue({
     data: {
         id: null,
         chosen: 'Compare', // the label of a Windguru widget, Compare or LaMMA
+        hour: null, // the hour marked in the Compare table
         layer: 'wind10', // of the LaMMA tab, as is the time
         time: null,
         filter: 'all',
@@ -202,6 +204,7 @@ new Vue({
         link(id) {
             const parts = [id];
             if (this.chosen !== 'Compare') parts.push(this.chosen);
+            else if (this.hour) parts.push(this.hour);
             if (this.chosen === 'LaMMA' && (this.layer !== 'wind10' || this.time !== null)) {
                 parts.push(LAMMA_LAYERS.find(layer => layer.id === this.layer).slug);
                 if (this.time !== null) parts.push(hourText(this.time));
@@ -238,6 +241,7 @@ new Vue({
             this.id = PLACES.some(place => place.id === id) ? id : null;
             if (!this.id) return;
             this.chosen = TABS.find(name => name === tab) || 'Compare';
+            this.hour = readMark(tab);
             if (this.chosen === 'LaMMA') {
                 this.layer = (LAMMA_LAYERS.find(layer => layer.slug === slug) || LAMMA_LAYERS[0]).id;
                 // An hour that LaMMA no longer has, or not yet, becomes about now

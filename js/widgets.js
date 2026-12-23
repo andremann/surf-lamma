@@ -65,6 +65,7 @@ Vue.component('forecast-widget', {
 });
 
 Vue.component('spot-forecasts', {
+    props: ['mark'], // see compare.js
     data: () => ({
         spots: SPOTS,
         selected: Object.fromEntries(SPOTS.map(spot => [spot.id, COMPARE])),
@@ -99,7 +100,8 @@ Vue.component('spot-forecasts', {
                                 </li>
                             </ul>
                         </div>
-                        <model-compare v-if="compared[spot.id]" v-show="selected[spot.id] === 'Compare'" v-bind:at="spot.at"></model-compare>
+                        <model-compare v-if="compared[spot.id]" v-show="selected[spot.id] === 'Compare'" v-bind:at="spot.at"
+                            v-bind:mark="opened === spot.id ? mark : null" v-on:update:mark="$emit('update:mark', $event)"></model-compare>
                         <p v-if="spot.note && selected[spot.id] !== 'Compare'" class="spot-note">{{ spot.note }}</p>
                         <forecast-widget v-for="widget in spot.widgets" v-bind:key="widget.uid"
                             v-show="selected[spot.id] === widget.uid" ref="widgets" v-bind:widget="widget"></forecast-widget>
@@ -131,7 +133,7 @@ Vue.component('spot-forecasts', {
             const widget = this.spots.find(spot => spot.id === id).widgets.find(widget => widget.label === label);
             this.select(id, widget ? widget.uid : COMPARE);
             const element = document.getElementById('collapse' + id);
-            const show = () => element.closest('.accordion-item').scrollIntoView();
+            const show = () => element.closest('.accordion-item').scrollIntoView({ behavior: 'instant' });
             if (this.opened === id) return show();
             element.addEventListener('shown.bs.collapse', show, { once: true });
             panel(id).show();

@@ -223,6 +223,10 @@ footer p { margin: 0; }
 .compare .hours td { color: var(--quiet); font-size: .65rem; }
 /* Night: a light tint, under which the colours stay comparable */
 .compare td.night { background-image: linear-gradient(#e4ebf0, #e4ebf0) !important; background-blend-mode: multiply !important; }
+/* The hour marked with a click */
+.compare tr:not(.source) > td { cursor: pointer; }
+.compare td.marked { box-shadow: inset 2px 0 var(--ink), inset -2px 0 var(--ink); }
+.compare .hours td.marked { background: var(--ink) !important; color: #fff; font-weight: 700; }
 /* Boxes around the promising hours, drawn cell by cell over the grid lines */
 .surfing { --box: var(--mark); }
 .windsurfing { --box: var(--sea); }

@@ -32,7 +32,8 @@ new Vue({
 
 // What is open is kept in the address, so it can be shared, except for what is as
 // at the start: classic.html#spot/tab/hr/period/gusts/zoom/hour. For example
-// classic.html#hr/2026-12-24T14Z, or classic.html#Baratti/WG.
+// classic.html#hr/2026-12-24T14Z, or classic.html#Baratti/WG. Instead of the tab
+// there can be an hour marked in the Compare table, like ECMWF@2026-12-24T14Z.
 var app = new Vue({
     el: '#lamma-surf',
     data: {
@@ -44,7 +45,8 @@ var app = new Vue({
         gust: false,
         zoom: false,
         spot: null, // the open one, and its tab
-        tab: COMPARE
+        tab: COMPARE,
+        mark: null
     },
     computed: {
         model() {
@@ -59,7 +61,7 @@ var app = new Vue({
         address() {
             return '#' + [
                 this.spot,
-                this.spot && this.tab !== COMPARE && this.tab,
+                this.spot && (this.tab === COMPARE ? this.mark : this.tab),
                 this.hr && 'hr',
                 this.period && 'period',
                 this.gust && 'gusts',
@@ -99,7 +101,13 @@ var app = new Vue({
             const widget = spot && spot.widgets.find(widget => parts.includes(widget.label));
             this.spot = spot ? spot.id : null;
             this.tab = widget ? widget.label : COMPARE;
+            this.mark = parts.map(readMark).find(Boolean) || null;
             this.write();
+        },
+        changed(spot, tab) {
+            if (spot !== this.spot) this.mark = null;
+            this.spot = spot;
+            this.tab = tab;
         },
         restore() {
             this.$refs.spots.restore(this.spot, this.tab);

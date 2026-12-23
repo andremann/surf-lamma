@@ -57,12 +57,16 @@ function promising(height, period, wind, direction) {
         && Math.round(wind) <= (fromLand ? PROMISING.landWind : PROMISING.wind);
 }
 
-// Whether the sun is down at a time like 2026-12-23T10:00, Italian time.
-// Approximate, to a few minutes.
-function isNight(time, at) {
-    const read = date => Date.parse(date.toLocaleString('sv-SE', { timeZone: 'Europe/Rome' }).replace(' ', 'T') + 'Z');
+// The moment of an Italian time like 2026-12-23T10:00
+function fromItalian(time) {
     const asUtc = Date.parse(time + 'Z');
-    const days = (2 * asUtc - read(new Date(asUtc))) / 864e5 - 10957.5; // since noon of 1 January 2000
+    const italian = new Date(asUtc).toLocaleString('sv-SE', { timeZone: 'Europe/Rome' }).replace(' ', 'T');
+    return 2 * asUtc - Date.parse(italian + 'Z');
+}
+
+// Whether the sun is down at a moment. Approximate, to a few minutes.
+function isNight(moment, at) {
+    const days = moment / 864e5 - 10957.5; // since noon of 1 January 2000
     const rad = Math.PI / 180;
     const anomaly = (357.529 + .98560028 * days) * rad;
     const longitude = (280.459 + .98564736 * days + 1.915 * Math.sin(anomaly) + .02 * Math.sin(2 * anomaly)) * rad;
@@ -122,7 +126,10 @@ function compareTable([wind, waves], at) {
         return i >= 0 && source.time[i] > latest ? source.time[i] : latest;
     }, last), start);
     const times = wind.time.filter(time => time >= start && time <= end && time.slice(11, 13) % COMPARE_STEP === 0);
-    const hours = times.map((time, i) => ({ label: time.slice(11, 13), first: i > 0 && time.slice(11, 13) === '00', night: isNight(time, at) }));
+    const hours = times.map((time, i) => {
+        const moment = fromItalian(time);
+        return { label: time.slice(11, 13), first: i > 0 && time.slice(11, 13) === '00', night: isNight(moment, at), utc: hourText(moment) };
+    });
     // By day, plus the hour before sunrise and the one after sunset if the
     // daytime hour next to them is just as good
     const lit = marks => marks.map((mark, i) => mark && (!hours[i].night || [i - 1, i + 1].some(near => marks[near] && !hours[near].night)));
@@ -234,6 +241,7 @@ Vue.component('compare-help', {
                     </ul>
                     <h3>The table</h3>
                     <ul>
+                        <li>Click or tap an hour to mark it: the address of the page then links to it.</li>
                         <li>Hours are in Italian time. Night hours are light grey.</li>
                         <li>Arrows point where the wind and the waves are going.</li>
                         <li>Waves are wind sea and swell together.</li>
@@ -250,8 +258,15 @@ Vue.component('compare-help', {
         </div>`
 });
 
+// An hour of a model in the table, as it is in the address: ECMWF@2026-12-28T08Z
+function readMark(text) {
+    const [model, hour] = (text || '').split('@');
+    return MODELS.some(known => known.label === model) && readHour(hour) ? text : null;
+}
+
+// `mark` is the hour marked with a click, see readMark, or null
 Vue.component('model-compare', {
-    props: ['at'],
+    props: ['at', 'mark'],
     data: () => ({ status: 'loading', table: null, waves: true }), // loading | ready | error
     template: `
         <div class="compare">
@@ -263,7 +278,7 @@ Vue.component('model-compare', {
                 <p v-if="!waves" class="spot-note">Waves are not available right now.</p>
                 <div class="compare-scroll" tabindex="0" role="region" aria-label="Forecast by model"
                     v-on:keydown.left.stop v-on:keydown.right.stop>
-                    <table>
+                    <table ref="table" v-on:click="click">
                         <tbody v-for="group in table.groups" v-bind:key="group.model.label">
                             <tr class="days">
                                 <th scope="rowgroup">{{ group.model.label }}<small class="long"> {{ group.model.grid }}</small></th>
@@ -294,13 +309,64 @@ Vue.component('model-compare', {
                 <p class="spot-note">Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
             </template>
         </div>`,
+    watch: {
+        mark(mark) {
+            if (this.status !== 'ready') return;
+            if (mark === this.clicked) this.paint();
+            else this.reveal();
+        }
+    },
     methods: {
+        click(event) {
+            const cell = event.target.closest('td');
+            const row = cell && cell.parentNode;
+            const hour = cell && !row.matches('.source') && cell.colSpan === 1 && this.table.hours[cell.cellIndex - 1];
+            if (!hour) return;
+            const group = this.table.groups[[...this.$refs.table.tBodies].indexOf(row.parentNode)];
+            const mark = group.model.label + '@' + hour.utc;
+            // A second click takes the mark away
+            this.clicked = mark === this.mark ? null : mark;
+            this.$emit('update:mark', this.clicked);
+        },
+        // Directly on the page, as drawing thousands of cells again would be slow.
+        // Returns the marked hour, if it is in the table.
+        paint() {
+            this.$refs.table.querySelectorAll('.marked').forEach(cell => cell.classList.remove('marked'));
+            const [model, utc] = (this.mark || '').split('@');
+            const body = this.$refs.table.tBodies[this.table.groups.findIndex(group => group.model.label === model)];
+            const column = this.table.hours.findIndex(hour => hour.utc === utc) + 1;
+            if (!body || !column) return null;
+            const cells = [...body.rows].filter(row => !row.matches('.days, .source')).map(row => row.cells[column]).filter(cell => cell && cell.colSpan === 1);
+            cells.forEach(cell => cell.classList.add('marked'));
+            return cells[0];
+        },
+        // Scrolls to the marked hour
+        reveal() {
+            if (!this.$refs.table) return;
+            // In the classic view the spot may still be opening
+            const opening = this.mark && this.$el.closest('.collapsing');
+            if (opening) {
+                opening.addEventListener('shown.bs.collapse', () => setTimeout(() => this.reveal()), { once: true });
+                return;
+            }
+            const cell = this.paint();
+            if (!cell) {
+                // Not in the forecast any more
+                if (this.mark) this.$emit('update:mark', null);
+                return;
+            }
+            const names = cell.parentNode.cells[0].offsetWidth;
+            const scroll = this.$refs.table.parentNode;
+            scroll.scrollLeft = cell.offsetLeft - names - (scroll.clientWidth - names) / 3;
+            cell.closest('tbody').scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        },
         load() {
             this.status = 'loading';
             compareData(this.at).then(data => {
                 this.waves = Boolean(data[1]);
                 this.table = compareTable(data, this.at);
                 this.status = 'ready';
+                this.$nextTick(() => this.reveal());
             }).catch(() => { this.status = 'error'; });
         }
     },
