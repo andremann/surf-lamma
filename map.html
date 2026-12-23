@@ -74,8 +74,11 @@
                             <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
                     </li>
                 </ul>
-                <div class="widget-switch" role="group" aria-label="Forecast source">
-                    <button v-for="t in tabs" v-bind:key="t" type="button" v-bind:aria-pressed="String(tab === t)" v-on:click="chosen = t">{{ t }}</button>
+                <div class="spot-bar">
+                    <div class="widget-switch" role="group" aria-label="Forecast source">
+                        <button v-for="t in tabs" v-bind:key="t" type="button" v-bind:aria-pressed="String(tab === t)" v-on:click="chosen = t">{{ t }}</button>
+                    </div>
+                    <compare-help v-if="tab === 'Compare'"></compare-help>
                 </div>
                 <div v-if="widget" class="windguru">
                     <p v-if="place.note" class="spot-note">{{ place.note }}</p>

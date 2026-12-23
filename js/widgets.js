@@ -93,6 +93,7 @@ Vue.component('spot-forecasts', {
                                 <button type="button" v-bind:aria-pressed="String(selected[spot.id] === 'Compare')"
                                     v-on:click="select(spot.id, 'Compare')">Compare</button>
                             </div>
+                            <compare-help v-if="selected[spot.id] === 'Compare'"></compare-help>
                             <ul class="spot-links">
                                 <li v-for="link in links(spot.id)" v-bind:key="link.url">
                                     <a v-bind:href="link.url" target="_blank" rel="noopener">{{ link.label }}

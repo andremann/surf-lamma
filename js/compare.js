@@ -41,6 +41,39 @@ const PARAMETERS = [
 const COMPARE_DAYS = 16; // as far as Open-Meteo goes; the table stops where the last model does
 const COMPARE_STEP = 1; // hours
 
+// What makes an hour promising for surfing, from dawn to dusk and with the values as
+// shown in the table. Wind from the land keeps the waves clean, so it may be
+// stronger; `land` is right for a coast facing west to south-west, in degrees.
+const PROMISING = { height: .6, period: 7, wind: 10, landWind: 18, land: [10, 130] };
+// The same for windsurfing and wingfoiling, in knots: enough wind without the
+// gusts, or a little less with good gusts, which gets a dashed box if there is
+// nothing better next to it
+const WINDY = { wind: 12, gustyWind: 11, gusts: 15 };
+
+function promising(height, period, wind, direction) {
+    if ([height, period, wind, direction].some(value => value === null || value === undefined)) return false;
+    const fromLand = direction >= PROMISING.land[0] && direction <= PROMISING.land[1];
+    return Number(height.toFixed(1)) >= PROMISING.height && Math.round(period) >= PROMISING.period
+        && Math.round(wind) <= (fromLand ? PROMISING.landWind : PROMISING.wind);
+}
+
+// Whether the sun is down at a time like 2026-12-23T10:00, Italian time.
+// Approximate, to a few minutes.
+function isNight(time, at) {
+    const read = date => Date.parse(date.toLocaleString('sv-SE', { timeZone: 'Europe/Rome' }).replace(' ', 'T') + 'Z');
+    const asUtc = Date.parse(time + 'Z');
+    const days = (2 * asUtc - read(new Date(asUtc))) / 864e5 - 10957.5; // since noon of 1 January 2000
+    const rad = Math.PI / 180;
+    const anomaly = (357.529 + .98560028 * days) * rad;
+    const longitude = (280.459 + .98564736 * days + 1.915 * Math.sin(anomaly) + .02 * Math.sin(2 * anomaly)) * rad;
+    const tilt = 23.437 * rad;
+    const ascension = Math.atan2(Math.cos(tilt) * Math.sin(longitude), Math.cos(longitude));
+    const declination = Math.asin(Math.sin(tilt) * Math.sin(longitude));
+    const angle = (280.46062 + 360.98564737 * days + at[1]) * rad - ascension;
+    const height = Math.asin(Math.sin(at[0] * rad) * Math.sin(declination) + Math.cos(at[0] * rad) * Math.cos(declination) * Math.cos(angle));
+    return height < -.833 * rad;
+}
+
 function shade(scale, value) {
     const next = scale.findIndex(stop => stop[0] >= value);
     // Scales that start from white have no colour below their first value
@@ -78,7 +111,7 @@ function compareData(at) {
     return data;
 }
 
-function compareTable([wind, waves]) {
+function compareTable([wind, waves], at) {
     const now = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Rome' });
     const start = now.slice(0, 10) + 'T' + String(Math.floor(now.slice(11, 13) / COMPARE_STEP) * COMPARE_STEP).padStart(2, '0');
     const sources = { wind: wind, waves: waves };
@@ -89,7 +122,10 @@ function compareTable([wind, waves]) {
         return i >= 0 && source.time[i] > latest ? source.time[i] : latest;
     }, last), start);
     const times = wind.time.filter(time => time >= start && time <= end && time.slice(11, 13) % COMPARE_STEP === 0);
-    const hours = times.map((time, i) => ({ label: time.slice(11, 13), first: i > 0 && time.slice(11, 13) === '00' }));
+    const hours = times.map((time, i) => ({ label: time.slice(11, 13), first: i > 0 && time.slice(11, 13) === '00', night: isNight(time, at) }));
+    // By day, plus the hour before sunrise and the one after sunset if the
+    // daytime hour next to them is just as good
+    const lit = marks => marks.map((mark, i) => mark && (!hours[i].night || [i - 1, i + 1].some(near => marks[near] && !hours[near].night)));
     const days = [];
     times.forEach(time => {
         const name = new Date(time.slice(0, 10) + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -109,12 +145,12 @@ function compareTable([wind, waves]) {
             const cells = places[parameter.from].map((index, i) => {
                 const value = values[index];
                 const missing = value === null || value === undefined || (parameter.needs && !(needed && needed[index] >= .05));
-                const cell = { first: hours[i].first, value: missing ? null : value };
+                const cell = { first: hours[i].first, night: hours[i].night, value: missing ? null : value };
                 if (missing) return cell;
                 if (parameter.arrow) cell.turn = { transform: 'rotate(' + value + 'deg)' };
                 else {
                     cell.text = value.toFixed(parameter.digits || 0).replace(/^-0$/, '0');
-                    if (parameter.hideZero && !Number(cell.text)) return { first: cell.first, value: 0 };
+                    if (parameter.hideZero && !Number(cell.text)) return { first: cell.first, night: cell.night, value: 0 };
                     // By the rounded value, so that equal numbers look the same
                     cell.style = { background: shade(parameter.scale, Number(cell.text)) };
                 }
@@ -129,11 +165,90 @@ function compareTable([wind, waves]) {
             return { parameter: parameter, cells: cells.slice(0, length), rest: cells.length - length };
         }).filter(Boolean);
         const firstWaves = rows.find(row => row.parameter.from === 'waves');
-        if (firstWaves) firstWaves.source = model.wavesLabel;
-        return { model: model, rows: rows };
+        if (firstWaves) {
+            firstWaves.source = model.wavesLabel;
+            // The line with the name of the wave model has a cell for each day and night
+            firstWaves.bands = [];
+            firstWaves.cells.forEach((cell, i) => {
+                const band = firstWaves.bands[firstWaves.bands.length - 1];
+                if (band && band.night === cell.night && !cell.first) band.span++;
+                else firstWaves.bands.push({ span: 1, first: cell.first, night: cell.night });
+            });
+        }
+        const get = (from, field) => {
+            const values = sources[from] && model[from] && sources[from][field + '_' + model[from]];
+            return i => values ? values[places[from][i]] : null;
+        };
+        const [height, period] = ['wave_height', 'wave_period'].map(field => get('waves', field));
+        const [speed, direction] = ['wind_speed_10m', 'wind_direction_10m'].map(field => get('wind', field));
+        const gusts = get('wind', 'wind_gusts_10m');
+        const good = lit(hours.map((hour, i) => promising(height(i), period(i), speed(i), direction(i))));
+        const enough = hours.map((hour, i) => Math.round(speed(i)) >= WINDY.wind);
+        const windy = lit(hours.map((hour, i) => enough[i] || (Math.round(speed(i)) >= WINDY.gustyWind && Math.round(gusts(i)) >= WINDY.gusts)));
+        // Hours that only the gusts make good, with no better ones in the same run
+        const gusty = windy.map((mark, i) => {
+            if (!mark) return false;
+            let [from, to] = [i, i];
+            while (windy[from - 1]) from--;
+            while (windy[to + 1]) to++;
+            return !enough.slice(from, to + 1).includes(true);
+        });
+        const solid = windy.map((mark, i) => mark && !gusty[i]);
+        // What to say about each hour, if anything
+        const tips = hours.map((hour, i) => [good[i] && 'surfing', solid[i] && 'windsurfing and wingfoiling', gusty[i] && 'windsurfing and wingfoiling with the gusts'].filter(Boolean).join(', ')).map(tip => tip ? 'Promising for ' + tip : null);
+        // A box around the wave or wind rows of each run of promising hours
+        const box = (name, marks, fields) => {
+            const boxed = rows.filter(row => fields.includes(row.parameter.field));
+            boxed.forEach((row, line) => row.cells.forEach((cell, i) => {
+                if (marks[i]) cell.box = ['box', name, line === 0 && 'top', line === boxed.length - 1 && 'bottom', !marks[i - 1] && 'left', !marks[i + 1] && 'right'].filter(Boolean).join(' ');
+            }));
+        };
+        box('surfing', good, ['wave_height', 'wave_period', 'wave_direction']);
+        const windRows = ['wind_speed_10m', 'wind_gusts_10m', 'wind_direction_10m'];
+        box('windsurfing', solid, windRows);
+        box('windsurfing gusty', gusty, windRows);
+        return { model: model, rows: rows, tips: tips };
     }).filter(group => group.rows.length);
     return Object.freeze({ hours: hours, days: days, groups: groups });
 }
+
+// The link next to the tabs that opens the explanation of the table
+Vue.component('compare-help', {
+    data: () => ({ promising: PROMISING, windy: WINDY }),
+    template: `
+        <div class="compare-help">
+            <button type="button" title="How to read the table" v-on:click="$refs.help.showModal()"><i class="bi bi-info-circle" aria-hidden="true"></i> <span>How to read this</span></button>
+            <!-- A click on the dialog itself is one outside its content -->
+            <dialog ref="help" aria-label="How to read the table" v-on:click.self="$refs.help.close()">
+                <div>
+                    <header>
+                        <h2>How to read the table</h2>
+                        <button type="button" class="btn-close" aria-label="Close" v-on:click="$refs.help.close()"></button>
+                    </header>
+                    <h3>Promising hours</h3>
+                    <ul>
+                        <li><span class="key surfing">Surfing</span> waves from {{ promising.height }} m and {{ promising.period }} s, with wind up to {{ promising.wind }} knots, or {{ promising.landWind }} from the land.</li>
+                        <li><span class="key windsurfing">Windsurfing and wingfoiling</span> wind from {{ windy.wind }} knots.</li>
+                        <li><span class="key windsurfing gusty">Borderline</span> wind from {{ windy.gustyWind }} knots with gusts from {{ windy.gusts }}.</li>
+                        <li>Only by day, plus the hour before sunrise and the one after sunset if the daytime hour next to them is good too.</li>
+                    </ul>
+                    <h3>The table</h3>
+                    <ul>
+                        <li>Hours are in Italian time. Night hours are light grey.</li>
+                        <li>Arrows point where the wind and the waves are going.</li>
+                        <li>Waves are wind sea and swell together.</li>
+                        <li>Hours without clouds or rain are blank.</li>
+                    </ul>
+                    <h3>The models</h3>
+                    <ul>
+                        <li>The most detailed one comes first.</li>
+                        <li>Each stops at a different point: AROME-HD after about two days, ECMWF after two weeks, when it is only a rough idea.</li>
+                        <li>ICON-2I has no waves, and ECMWF no separate swell.</li>
+                    </ul>
+                </div>
+            </dialog>
+        </div>`
+});
 
 Vue.component('model-compare', {
     props: ['at'],
@@ -145,6 +260,7 @@ Vue.component('model-compare', {
                 <template v-else><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading forecast…</template>
             </div>
             <template v-else>
+                <p v-if="!waves" class="spot-note">Waves are not available right now.</p>
                 <div class="compare-scroll" tabindex="0" role="region" aria-label="Forecast by model"
                     v-on:keydown.left.stop v-on:keydown.right.stop>
                     <table>
@@ -155,17 +271,19 @@ Vue.component('model-compare', {
                             </tr>
                             <tr class="hours">
                                 <th></th>
-                                <td v-for="(hour, i) in table.hours" v-bind:key="i" v-bind:class="{first: hour.first}">{{ hour.label }}</td>
+                                <td v-for="(hour, i) in table.hours" v-bind:key="i" v-bind:class="{first: hour.first, night: hour.night}"
+                                    v-bind:title="group.tips[i]" v-bind:aria-label="group.tips[i] ? hour.label + ', ' + group.tips[i] : null">{{ hour.label }}</td>
                             </tr>
                             <template v-for="row in group.rows">
                                 <tr v-if="row.source" class="source" v-bind:key="row.source">
                                     <th><span>Waves: {{ row.source }}</span></th>
-                                    <td v-for="(day, i) in table.days" v-bind:key="i" v-bind:colspan="day.span" v-bind:class="{first: i > 0}"></td>
+                                    <td v-for="(band, i) in row.bands" v-bind:key="i" v-bind:colspan="band.span" v-bind:class="{first: band.first, night: band.night}"></td>
+                                    <td v-if="row.rest" key="rest" v-bind:colspan="row.rest"></td>
                                 </tr>
                                 <tr v-bind:key="row.parameter.label">
                                     <th scope="row" v-bind:aria-label="row.parameter.label"><span class="long">{{ row.parameter.label }}<small v-if="row.parameter.unit"> {{ row.parameter.unit }}</small></span><span
                                         class="short">{{ row.parameter.short }}<small v-if="row.parameter.unit"> {{ row.parameter.shortUnit || row.parameter.unit }}</small></span></th>
-                                    <td v-for="(cell, i) in row.cells" v-bind:key="i" v-bind:class="{first: cell.first}" v-bind:style="cell.style"><i v-if="cell.turn"
+                                    <td v-for="(cell, i) in row.cells" v-bind:key="i" v-bind:class="[cell.box, {first: cell.first, night: cell.night}]" v-bind:style="cell.style"><i v-if="cell.turn"
                                         class="bi bi-arrow-down" role="img" v-bind:aria-label="'from ' + cell.value + '°'" v-bind:title="'from ' + cell.value + '°'" v-bind:style="cell.turn"></i><template v-else>{{ cell.text }}</template></td>
                                     <td v-if="row.rest" key="rest" v-bind:colspan="row.rest"></td>
                                 </tr>
@@ -173,9 +291,7 @@ Vue.component('model-compare', {
                         </tbody>
                     </table>
                 </div>
-                <p class="spot-note">Italian time. Arrows point where the wind and the waves are going. Waves are wind sea and swell together. Each model stops at a different point: AROME-HD after about two days, ECMWF after two weeks, when it is only a rough idea. ICON-2I has no wave model, and ECMWF gives no separate swell here. Hours without clouds or rain are blank.
-                    <template v-if="!waves">Waves are not available right now.</template>
-                    Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+                <p class="spot-note">Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
             </template>
         </div>`,
     methods: {
@@ -183,7 +299,7 @@ Vue.component('model-compare', {
             this.status = 'loading';
             compareData(this.at).then(data => {
                 this.waves = Boolean(data[1]);
-                this.table = compareTable(data);
+                this.table = compareTable(data, this.at);
                 this.status = 'ready';
             }).catch(() => { this.status = 'error'; });
         }

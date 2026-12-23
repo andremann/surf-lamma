@@ -194,6 +194,18 @@ footer p { margin: 0; }
   *, *::before, *::after { transition: none !important; }
 }
 
+.compare-help button:not(.btn-close) { display: flex; align-items: center; gap: .35rem; min-height: 2.25rem; padding: 0; border: 0; background: none; color: var(--sea); }
+.compare-help button:hover { color: var(--mark); }
+.compare-help button span { text-decoration: underline; text-underline-offset: .15em; }
+.compare-help dialog { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 3rem); padding: 0; border: 0; border-radius: .5rem; color: var(--ink); overflow-y: auto; }
+.compare-help dialog::backdrop { background: rgba(18, 48, 63, .5); }
+.compare-help dialog > div { padding: 1rem 1.25rem; }
+.compare-help header { display: flex; align-items: center; justify-content: space-between; }
+.compare-help h2 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+.compare-help h3 { margin: 1rem 0 .35rem; font-size: 1rem; font-weight: 700; }
+.compare-help ul { margin: 0; padding-left: 1.1rem; }
+.compare-help li { margin-bottom: .35rem; line-height: 1.5; }
+
 /* One block of rows for each model; the names stay in view */
 .compare-scroll { margin-block: .75rem; overflow-x: auto; }
 .compare table { border-collapse: separate; border-spacing: 0; font-size: .7rem; font-variant-numeric: tabular-nums; line-height: 1; }
@@ -209,10 +221,26 @@ footer p { margin: 0; }
 .compare small { color: var(--quiet); font-weight: 400; }
 .compare .source > * { height: 1.2rem; color: var(--quiet); font-size: .65rem; vertical-align: bottom; padding-bottom: .2rem; }
 .compare .hours td { color: var(--quiet); font-size: .65rem; }
+/* Night: a light tint, under which the colours stay comparable */
+.compare td.night { background-image: linear-gradient(#e4ebf0, #e4ebf0) !important; background-blend-mode: multiply !important; }
+/* Boxes around the promising hours, drawn cell by cell over the grid lines */
+.surfing { --box: var(--mark); }
+.windsurfing { --box: var(--sea); }
+.compare .box { position: relative; }
+.compare .box::after { content: ''; position: absolute; inset: 0 -1px -1px 0; border: 0 solid var(--box); pointer-events: none; }
+.compare .box.top::after { border-top-width: 2px; }
+.compare .box.bottom::after { border-bottom-width: 2px; }
+.compare .box.left::after { border-left-width: 2px; }
+.compare .box.right::after { border-right-width: 2px; }
+.key { margin-right: .2rem; padding: 0 .25rem; border: 2px solid var(--box); color: var(--ink); }
+.compare .box.gusty::after, .key.gusty { border-style: dashed; }
 .compare .bi { display: inline-block; font-size: .85rem; -webkit-text-stroke: .5px; }
 .spots .compare { --paper: var(--shallow); }
 .compare .short { display: none; }
 @media (max-width: 575.98px) {
+  /* Only the icon, which has a title */
+  .compare-help button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .compare-help button .bi { padding: .5rem; font-size: 1.2rem; }
   .compare .short { display: inline; }
   .compare .long { display: none; }
   .compare th { padding-right: .25rem; }
