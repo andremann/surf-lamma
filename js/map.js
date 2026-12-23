@@ -267,14 +267,18 @@ new Vue({
         // have little trust, and the first ones of each in its tooltip
         ring(place) {
             const pin = this.pins[place.id].getElement();
-            const lines = [place.name];
-            ['surf', 'wind'].forEach(kind => {
+            let tip = '<strong>' + place.name + '</strong>';
+            Object.keys(ALERT_KINDS).forEach(kind => {
                 const alerts = this.alerts.filter(alert => alert.place === place.id && alert.kind === kind);
                 pin.classList.toggle(kind, alerts.length > 0);
                 pin.classList.toggle(kind + '-rough', alerts.length > 0 && alerts.every(alert => alert.rough));
-                if (alerts.length) lines.push((kind === 'surf' ? 'Surf: ' : 'Wind: ') + alerts[0].day + ', ' + alerts[0].span + ', ' + alerts[0].values + (alerts[0].sure ? ', trust ' + alerts[0].sure : ''));
+                if (!alerts.length) return;
+                const [first, { label, icon }] = [alerts[0], ALERT_KINDS[kind]];
+                tip += '<div class="' + kind + '"><i class="bi ' + icon + '" aria-hidden="true"></i> ' + label + ' ' + first.day + ', ' + first.span + ', ' + first.values
+                    + (first.sure ? ' (' + first.sure.replace('<', '&lt;') + ')' : '') + '</div>';
             });
-            pin.title = lines.join('\n');
+            pin.setAttribute('aria-label', place.name);
+            this.pins[place.id].setTooltipContent(tip);
         }
     },
     mounted() {
@@ -294,10 +298,13 @@ new Vue({
         PLACES.forEach(place => {
             const icon = place.has.includes('webcam') ? 'webcam' : place.has.length ? 'graph-up' : 'water';
             this.pins[place.id] = L.marker(place.at, {
-                title: place.name,
-                alt: place.name,
                 icon: L.divIcon({ className: 'pin', html: '<i class="bi bi-' + icon + '" aria-hidden="true"></i>', iconSize: [30, 30] })
-            }).on('click', () => this.open(place.id));
+            }).on('click', () => this.open(place.id)).on('mouseover', event => {
+                // Below the pins that are close to the top of the map
+                const pin = event.target;
+                const below = this.map.latLngToContainerPoint(pin.getLatLng()).y < 140;
+                Object.assign(pin.getTooltip().options, { direction: below ? 'bottom' : 'top', offset: [0, below ? 16 : -16] });
+            }).bindTooltip(place.name, { className: 'pin-tip', opacity: 1 });
         });
         this.draw();
         window.addEventListener('hashchange', this.read);

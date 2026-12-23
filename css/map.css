@@ -44,6 +44,28 @@
 /* Thinner when zoomed out, where the pins are close together */
 .far :is(.pin.surf, .pin.wind)::after { inset: -4px; border-width: 3px; box-shadow: none; }
 
+/* A barrelling wave, used like the Bootstrap Icons */
+.bi-barrel::before {
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M.8 13.8C3.6 12.6 4 3 10 2.6c3.4-.2 5.2 2.4 5 4.6-.9-1.5-2.3-2-3.6-1.7-2 .4-2.9 2.300-2.200 4.200.7 2 2.900 3.600 6 4.100'/%3E%3C/svg%3E") center / contain no-repeat;
+  content: '';
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  -webkit-mask: var(--wave);
+  mask: var(--wave);
+}
+
+/* What is coming at a spot, on hover. A finger opens the spot instead. */
+.pin-tip { padding: .15rem .4rem; border-radius: .2rem; color: var(--ink); font-size: .6875rem; line-height: 1.4; animation: pin-tip .1s .5s backwards; }
+@keyframes pin-tip { from { opacity: 0; } }
+/* The map is narrow with a spot open */
+.place-open .pin-tip { width: max-content; max-width: 13rem; white-space: normal; }
+.pin-tip .surf .bi { color: var(--mark); }
+.pin-tip .wind .bi { color: var(--sea); }
+@media (hover: none) {
+  .pin-tip { display: none; }
+}
+
 /* The button next to the zoom buttons, as the map always starts there */
 #spot-map { position: relative; }
 .coming-up { position: absolute; z-index: 1; top: 10px; left: 54px; }

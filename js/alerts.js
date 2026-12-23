@@ -183,6 +183,13 @@ function comingAlerts(alerts) {
     });
 }
 
+// `icon` is from Bootstrap Icons, except for the wave, which is in map.css;
+// `box` the class of the boxes in the Compare table
+const ALERT_KINDS = {
+    surf: { label: 'Surf', icon: 'bi-barrel', box: 'surfing' },
+    wind: { label: 'Wind', icon: 'bi-wind', box: 'windsurfing' }
+};
+
 function alertValues(kind, hours) {
     const top = (field, digits) => Math.max(...hours.map(hour => hour[field] || 0)).toFixed(digits);
     return kind === 'surf' ? 'up to ' + top('height', 1) + ' m, ' + top('period', 0) + ' s' : 'up to ' + top('wind', 0) + ' knots, gusts ' + top('gusts', 0);
@@ -190,7 +197,7 @@ function alertValues(kind, hours) {
 
 // The button on the map with the list of what is coming. `change` gives the alerts.
 Vue.component('coming-up', {
-    data: () => ({ status: 'loading', alerts: [], waves: true, days: ALERT_DAYS }), // loading | ready | error
+    data: () => ({ status: 'loading', alerts: [], waves: true, days: ALERT_DAYS, kinds: ALERT_KINDS }), // loading | ready | error
     template: `
         <div class="coming-up">
             <button type="button" class="opener" v-on:click="show"><i class="bi bi-bell-fill" aria-hidden="true"></i> Coming up
@@ -210,7 +217,7 @@ Vue.component('coming-up', {
                         <p v-if="!waves" class="spot-note">Waves are not available right now: this is only about wind.</p>
                         <p v-if="!groups.length">Nothing good in sight, for now.</p>
                         <section v-for="group in groups" v-bind:key="group.key" v-bind:class="{rough: group.rough}">
-                            <h3>{{ group.day }} <span class="key" v-bind:class="group.kind === 'surf' ? 'surfing' : 'windsurfing'">{{ group.kind === 'surf' ? 'Surf' : 'Wind' }}</span>
+                            <h3>{{ group.day }} <span class="key" v-bind:class="kinds[group.kind].box"><i class="bi" v-bind:class="kinds[group.kind].icon" aria-hidden="true"></i> {{ kinds[group.kind].label }}</span>
                                 <small>{{ group.values }}</small></h3>
                             <ul>
                                 <li v-for="line in group.lines" v-bind:key="line.key" v-bind:class="{rough: line.rough}">
