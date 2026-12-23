@@ -59,6 +59,7 @@
     </nav>
     <main id="spot-map" v-bind:class="{'place-open': place}">
         <div id="map" role="region" aria-label="Map of the spots"></div>
+        <coming-up v-on:change="alerts = $event"></coming-up>
         <section class="place-panel" ref="panel" aria-label="Spot details">
             <template v-if="!place">
                 <p class="spot-note">Pick a spot for its webcams, wind stations and forecasts.</p>
@@ -116,6 +117,7 @@
     <script src="./js/widgets.js"></script>
     <script src="./js/compare.js"></script>
     <script src="./js/lamma.js"></script>
+    <script src="./js/alerts.js"></script>
     <script src="./js/map.js"></script>
 </body>
 

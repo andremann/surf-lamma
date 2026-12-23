@@ -1,0 +1,276 @@
+// The good hours of the next week for every place on the map: the rings around the
+// pins and the "Coming up" list. The rules are those of the boxes in the Compare
+// table, see judge in compare.js, without the borderline ones. Each hour is judged
+// by the finest model that has it, so a link to the table lands on a box.
+const ALERT_DAYS = 7;
+// Places without alerts: never, or not on a day when the place given here has one
+// for the same sport
+const ALERT_SKIP = { Calignaia: 'always', Antignano: '3P', Chioma: 'Quercianella' };
+const ALERT_FIELDS = {
+    wind: ['wind_speed_10m', 'wind_gusts_10m', 'wind_direction_10m'],
+    waves: ['wave_height', 'wave_period']
+};
+// Trust: how many forecasts out of those that could have said otherwise agree that
+// at least half of the hours of an alert are good. For the wind they are the models
+// themselves if at least ALERT_MODELS reach those hours, which is about three
+// days. Later they are the 51 runs of ECMWF, all from a slightly different start.
+// For surf each of them is combined with each wave model. Open-Meteo has no wave
+// runs, and a few models that agree can all be wrong: each counts as many times as
+// there are ALERT_ERRORS, with lower and higher waves. The typical error, as a part
+// of the height, is an assumption: 12% now and 4% more each day; a third of it for
+// the period. So the trust is an estimate.
+const ALERT_MODELS = 3;
+const ALERT_RUNS = 'ecmwf_ifs025';
+const ALERT_ERRORS = [-1.28, -.52, 0, .52, 1.28]; // the middles of five equal parts of a bell curve
+// Wave models that only have a say in the trust
+const ALERT_WAVES = ['gwam', 'ncep_gfswave016'];
+// Alerts with less trust than this are paler
+const ALERT_TRUSTED = .5;
+
+// One request for all the places, given as positions
+function alertData(host, path, positions, from, extra) {
+    const query = new URLSearchParams(Object.assign({
+        latitude: positions.map(at => at[0]), longitude: positions.map(at => at[1]),
+        hourly: ALERT_FIELDS[from], models: MODELS.map(model => model[from]).filter(Boolean).concat(from === 'waves' ? ALERT_WAVES : []),
+        forecast_days: ALERT_DAYS + 1, timezone: 'Europe/Rome', cell_selection: 'sea'
+    }, extra));
+    return fetch('https://' + host + '.open-meteo.com/v1/' + path + '?' + query).then(response => {
+        if (!response.ok) throw new Error('Open-Meteo: ' + response.status);
+        return response.json();
+    }).then(data => [].concat(data).map(one => one.hourly));
+}
+
+// The sessions of a place: runs of good hours, each with a link to the table
+function placeAlerts(place, wind, waves) {
+    const moments = wind.time.map(fromItalian);
+    const hours = moments.map(moment => ({ night: isNight(moment, place.at) }));
+    const sources = { wind: wind, waves: waves };
+    const getter = model => (from, field) => {
+        const values = model[from] && sources[from] && sources[from][field + '_' + model[from]];
+        return i => values ? values[i] : null;
+    };
+    const models = MODELS.map(model => {
+        const get = getter(model);
+        return { label: model.label, get: get, marks: judge(hours, get) };
+    });
+    const known = value => value !== null && value !== undefined;
+    return [{ kind: 'wind', mark: 'solid', needs: [['wind', 'wind_speed_10m']] },
+        { kind: 'surf', mark: 'good', needs: [['wind', 'wind_speed_10m'], ['waves', 'wave_height']] }].reduce((alerts, { kind, mark, needs }) => {
+        let run = null;
+        moments.forEach((moment, i) => {
+            const model = models.find(model => needs.every(need => known(model.get(...need)(i))));
+            if (!model || !model.marks[mark][i]) {
+                run = null;
+                return;
+            }
+            const value = (from, field) => model.get(from, field)(i);
+            if (!run) alerts.push(run = { place: place.id, kind: kind, hours: [] });
+            run.hours.push({ time: moment, model: model.label, wind: value('wind', 'wind_speed_10m'), gusts: value('wind', 'wind_gusts_10m'),
+                height: value('waves', 'wave_height'), period: value('waves', 'wave_period') });
+        });
+        return alerts;
+    }, []);
+}
+
+// The cell of the grid of the runs, of a quarter of a degree, on the side of the sea
+function runCell(place) {
+    return [Math.round(place.at[0] * 4) / 4, Math.floor(place.at[1] * 4) / 4];
+}
+
+// The share of forecasts that agree with an alert, or null if it is not known.
+// `runs` is for its cell, and is needed only without enough models.
+function alertTrust(alert, wind, waves, runs) {
+    const at = alert.hours.map(hour => wind.time.findIndex(time => fromItalian(time) === hour.time));
+    const covers = values => values && at.every(i => values[i] !== null && values[i] !== undefined);
+    const average = values => values.slice(0, 72).reduce((sum, value) => sum + value, 0) / 72;
+    let winds = MODELS.map(model => ({ speed: wind['wind_speed_10m_' + model.wind], direction: wind['wind_direction_10m_' + model.wind] })).filter(one => covers(one.speed));
+    if (winds.length < ALERT_MODELS) {
+        if (!runs) return null;
+        // The runs are for 25 km of sea: brought to the usual wind of the spot,
+        // by the detailed forecast of the same centre for the first three days
+        const local = Math.min(1.5, Math.max(.6, average(wind.wind_speed_10m_ecmwf_ifs) / average(runs.wind_speed_10m)));
+        winds = Object.keys(runs).filter(key => key.startsWith('wind_speed_10m')).map(key => ({
+            speed: runs[key].map(speed => speed === null ? null : speed * local), direction: runs[key.replace('speed', 'direction')]
+        })).filter(one => covers(one.speed));
+    }
+    const enough = good => at.filter(good).length * 2 >= at.length;
+    let votes;
+    if (alert.kind === 'wind') votes = winds.map(one => enough(i => Math.round(one.speed[i]) >= WINDY.wind));
+    else {
+        const seas = MODELS.map(model => model.waves).filter(Boolean).concat(ALERT_WAVES)
+            .map(name => ({ height: waves['wave_height_' + name], period: waves['wave_period_' + name] }))
+            // Some have only zeros where they see land
+            .filter(sea => covers(sea.height) && at.some(i => sea.height[i] > 0));
+        const error = .12 + .04 * Math.max(0, alert.hours[0].time - Date.now()) / HOUR / 24;
+        votes = [].concat(...seas.map(sea => [].concat(...ALERT_ERRORS.map(part => winds.map(one => enough(i =>
+            promising(sea.height[i] * (1 + part * error), sea.period[i] * (1 + part * error / 3), one.speed[i], one.direction[i])))))));
+    }
+    return votes.length ? votes.filter(Boolean).length / votes.length : null;
+}
+
+// Puts the trust in the alerts. Runs count a lot towards the limits of Open-Meteo:
+// they are asked only for the cells that need them.
+function trustAlerts(alerts, wind, waves) {
+    const place = alert => PLACES.findIndex(place => place.id === alert.place);
+    const trust = (alert, runs) => alertTrust(alert, wind[place(alert)], waves && waves[place(alert)], runs);
+    alerts.forEach(alert => { alert.trust = trust(alert); });
+    const open = comingAlerts(alerts).filter(alert => alert.trust === null);
+    if (!open.length) return Promise.resolve(true);
+    const cells = open.map(alert => String(runCell(PLACES[place(alert)]))).filter((cell, i, all) => all.indexOf(cell) === i);
+    return alertData('ensemble-api', 'ensemble', cells.map(cell => cell.split(',')), 'wind', {
+        wind_speed_unit: 'kn', hourly: ['wind_speed_10m', 'wind_direction_10m'], models: ALERT_RUNS
+    }).then(runs => {
+        alerts.filter(alert => alert.trust === null).forEach(alert => {
+            const cell = cells.indexOf(String(runCell(PLACES[place(alert)])));
+            if (cell >= 0) alert.trust = trust(alert, runs[cell]);
+        });
+        return true;
+    }).catch(() => false);
+}
+
+function trustText(trust) {
+    if (trust === null) return '';
+    return trust < .1 ? '<10%' : trust > .9 ? '>90%' : Math.round(trust * 20) * 5 + '%';
+}
+
+// Kept for an hour, also for the next visit
+const ALERTS_KEPT = 'surf-lamma-alerts';
+function loadAlerts() {
+    // Other places or rules make what was kept useless
+    const key = JSON.stringify([PLACES.map(place => [place.id, place.at]), PROMISING, WINDY, ALERT_DAYS, 'trust 2']);
+    try {
+        const kept = JSON.parse(localStorage.getItem(ALERTS_KEPT));
+        if (kept && kept.key === key && Date.now() - kept.time < HOUR) return Promise.resolve({ alerts: kept.alerts, waves: true });
+    } catch (error) { /* no storage: ask again */ }
+    return Promise.all([
+        alertData('api', 'forecast', PLACES.map(place => place.at), 'wind', { wind_speed_unit: 'kn' }),
+        // Wind is still worth showing without waves
+        alertData('marine-api', 'marine', PLACES.map(place => place.at), 'waves').catch(() => null)
+    ]).then(([wind, waves]) => {
+        const alerts = [].concat(...PLACES.map((place, i) => placeAlerts(place, wind[i], waves && waves[i])));
+        return trustAlerts(alerts, wind, waves).then(trusted => {
+            try {
+                if (waves && trusted) localStorage.setItem(ALERTS_KEPT, JSON.stringify({ key: key, time: Date.now(), alerts: alerts }));
+            } catch (error) { /* no storage */ }
+            return { alerts: alerts, waves: Boolean(waves) };
+        });
+    });
+}
+
+function italian(moment, options) {
+    return new Date(moment).toLocaleString('en-GB', Object.assign({ timeZone: 'Europe/Rome' }, options)).replace(',', '');
+}
+
+// What is left of the alerts from now to a week ahead, with the words to show them
+function comingAlerts(alerts) {
+    const start = Math.floor(Date.now() / HOUR) * HOUR;
+    return alerts.map(alert => {
+        const hours = alert.hours.filter(hour => hour.time >= start && hour.time < start + ALERT_DAYS * 24 * HOUR);
+        if (!hours.length) return null;
+        const hour = moment => italian(moment, { hour: '2-digit' });
+        return {
+            place: alert.place, kind: alert.kind, hours: hours, start: hours[0].time,
+            day: italian(hours[0].time, { weekday: 'short', day: 'numeric', month: 'short' }),
+            span: hour(hours[0].time) + '–' + hour(hours[hours.length - 1].time + HOUR),
+            values: alertValues(alert.kind, hours),
+            trust: alert.trust, sure: trustText(alert.trust),
+            rough: alert.trust === null || alert.trust < ALERT_TRUSTED,
+            link: '#' + alert.place + '/' + hours[0].model + '@' + hourText(hours[0].time)
+        };
+    }).filter(Boolean).filter((alert, i, all) => {
+        const instead = ALERT_SKIP[alert.place];
+        return instead !== 'always' && !all.some(other => other.place === instead && other.day === alert.day && other.kind === alert.kind);
+    });
+}
+
+function alertValues(kind, hours) {
+    const top = (field, digits) => Math.max(...hours.map(hour => hour[field] || 0)).toFixed(digits);
+    return kind === 'surf' ? 'up to ' + top('height', 1) + ' m, ' + top('period', 0) + ' s' : 'up to ' + top('wind', 0) + ' knots, gusts ' + top('gusts', 0);
+}
+
+// The button on the map with the list of what is coming. `change` gives the alerts.
+Vue.component('coming-up', {
+    data: () => ({ status: 'loading', alerts: [], waves: true, days: ALERT_DAYS }), // loading | ready | error
+    template: `
+        <div class="coming-up">
+            <button type="button" class="opener" v-on:click="show"><i class="bi bi-bell-fill" aria-hidden="true"></i> Coming up
+                <span v-if="status === 'ready'" class="count">{{ groups.length }}</span></button>
+            <!-- A click on the dialog itself is one outside its content -->
+            <dialog ref="list" aria-label="Coming up" v-on:click.self="$refs.list.close()">
+                <div>
+                    <header>
+                        <h2>Good hours in the next {{ days }} days</h2>
+                        <button type="button" class="btn-close" aria-label="Close" v-on:click="$refs.list.close()"></button>
+                    </header>
+                    <div v-if="status !== 'ready'" class="widget-status" role="status">
+                        <template v-if="status === 'error'">The forecast did not load. <button type="button" v-on:click="load">Retry</button></template>
+                        <template v-else><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading forecast…</template>
+                    </div>
+                    <template v-else>
+                        <p v-if="!waves" class="spot-note">Waves are not available right now: this is only about wind.</p>
+                        <p v-if="!groups.length">Nothing good in sight, for now.</p>
+                        <section v-for="group in groups" v-bind:key="group.key" v-bind:class="{rough: group.rough}">
+                            <h3>{{ group.day }} <span class="key" v-bind:class="group.kind === 'surf' ? 'surfing' : 'windsurfing'">{{ group.kind === 'surf' ? 'Surf' : 'Wind' }}</span>
+                                <small>{{ group.values }}</small></h3>
+                            <ul>
+                                <li v-for="line in group.lines" v-bind:key="line.key" v-bind:class="{rough: line.rough}">
+                                    <span class="when">{{ line.span }}</span> <b>{{ line.sure && '(' + line.sure + ')' }}</b>
+                                    <span class="where"><a v-for="alert in line.alerts" v-bind:key="alert.link" v-bind:href="alert.link" v-bind:title="alert.values" v-on:click="$refs.list.close()">{{ alert.name }}</a></span>
+                                </li>
+                            </ul>
+                        </section>
+                        <details>
+                            <summary>What the % means</summary>
+                            <p>Trust: how many forecasts agree, out of all the models for the first three days or so, then of 51 runs of ECMWF. It is an estimate, and rougher for surf. Below 50% is paler.</p>
+                            <p>The rules are those of the boxes in the Compare table, borderline ones left out. Hours are in Italian time. Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+                        </details>
+                    </template>
+                </div>
+            </dialog>
+        </div>`,
+    computed: {
+        // One entry for each day and sport: good hours usually come to many spots at once
+        groups() {
+            const groups = [];
+            this.alerts.forEach(alert => {
+                const key = alert.day + alert.kind;
+                let group = groups.find(group => group.key === key);
+                if (!group) groups.push(group = { key: key, day: alert.day, kind: alert.kind, start: alert.start, alerts: [] });
+                group.start = Math.min(group.start, alert.start);
+                group.alerts.push(Object.assign({ name: PLACES.find(place => place.id === alert.place).name }, alert));
+            });
+            groups.forEach(group => {
+                group.values = alertValues(group.kind, [].concat(...group.alerts.map(alert => alert.hours)));
+                group.rough = group.alerts.every(alert => alert.rough);
+                // Spots with the same hours and trust share a line, the most trusted first
+                group.lines = [];
+                group.alerts.forEach(alert => {
+                    const key = alert.span + ' ' + alert.sure;
+                    let line = group.lines.find(line => line.key === key);
+                    if (!line) group.lines.push(line = { key: key, span: alert.span, sure: alert.sure, trust: alert.trust, rough: true, alerts: [] });
+                    line.rough = line.rough && alert.rough;
+                    line.alerts.push(alert);
+                });
+                group.lines.sort((a, b) => b.trust - a.trust);
+            });
+            return groups.sort((a, b) => a.start - b.start);
+        }
+    },
+    methods: {
+        show() {
+            this.$refs.list.showModal();
+            // The page may have been open for hours
+            if (this.status === 'ready') this.load();
+        },
+        load() {
+            if (this.status === 'error') this.status = 'loading';
+            loadAlerts().then(({ alerts, waves }) => {
+                this.alerts = Object.freeze(comingAlerts(alerts));
+                this.waves = waves;
+                this.status = 'ready';
+                this.$emit('change', this.alerts);
+            }).catch(() => { if (this.status !== 'ready') this.status = 'error'; });
+        }
+    },
+    created() { this.load(); }
+});

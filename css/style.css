@@ -197,14 +197,14 @@ footer p { margin: 0; }
 .compare-help button:not(.btn-close) { display: flex; align-items: center; gap: .35rem; min-height: 2.25rem; padding: 0; border: 0; background: none; color: var(--sea); }
 .compare-help button:hover { color: var(--mark); }
 .compare-help button span { text-decoration: underline; text-underline-offset: .15em; }
-.compare-help dialog { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 3rem); padding: 0; border: 0; border-radius: .5rem; color: var(--ink); overflow-y: auto; }
-.compare-help dialog::backdrop { background: rgba(18, 48, 63, .5); }
-.compare-help dialog > div { padding: 1rem 1.25rem; }
-.compare-help header { display: flex; align-items: center; justify-content: space-between; }
-.compare-help h2 { margin: 0; font-size: 1.2rem; font-weight: 700; }
-.compare-help h3 { margin: 1rem 0 .35rem; font-size: 1rem; font-weight: 700; }
-.compare-help ul { margin: 0; padding-left: 1.1rem; }
-.compare-help li { margin-bottom: .35rem; line-height: 1.5; }
+:is(.compare-help, .coming-up) dialog { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 3rem); padding: 0; border: 0; border-radius: .5rem; color: var(--ink); overflow-y: auto; }
+:is(.compare-help, .coming-up) dialog::backdrop { background: rgba(18, 48, 63, .5); }
+:is(.compare-help, .coming-up) dialog > div { padding: 1rem 1.25rem; }
+:is(.compare-help, .coming-up) header { display: flex; align-items: center; justify-content: space-between; }
+:is(.compare-help, .coming-up) h2 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+:is(.compare-help, .coming-up) h3 { margin: 1rem 0 .35rem; font-size: 1rem; font-weight: 700; }
+:is(.compare-help, .coming-up) ul { margin: 0; padding-left: 1.1rem; }
+:is(.compare-help, .coming-up) li { margin-bottom: .35rem; line-height: 1.5; }
 
 /* One block of rows for each model; the names stay in view */
 .compare-scroll { position: relative; margin-block: .75rem; overflow-x: auto; }
@@ -222,7 +222,7 @@ footer p { margin: 0; }
 .compare .days span { position: sticky; left: 9rem; z-index: 1; background: var(--paper, #fff); }
 .compare small { color: var(--quiet); font-weight: 400; }
 .compare .source > * { height: 1.2rem; color: var(--quiet); font-size: .65rem; vertical-align: bottom; padding-bottom: .2rem; }
-.compare .hours td { color: var(--quiet); font-size: .65rem; }
+.compare .hours > * { color: var(--quiet); font-size: .65rem; }
 /* Night: a light tint, under which the colours stay comparable */
 .compare td.night { background-image: linear-gradient(#e4ebf0, #e4ebf0) !important; background-blend-mode: multiply !important; }
 /* The hour marked with a click */

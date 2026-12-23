@@ -26,6 +26,47 @@
 .far .pin i { display: none; }
 .pin:hover, .pin.open { background: var(--mark); z-index: 1000 !important; }
 
+/* Good hours in the next week: a ring for surf, for wind, or half and half */
+.pin.surf, .pin.wind { --surf: var(--mark); --wind: var(--sea); }
+.pin.surf-rough { --surf: #d793b3; }
+.pin.wind-rough { --wind: #7fb6c9; }
+.pin.wind:not(.surf) { --surf: var(--wind); }
+.pin.surf:not(.wind) { --wind: var(--surf); }
+:is(.pin.surf, .pin.wind)::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 4px solid;
+  border-color: var(--surf) var(--wind) var(--wind) var(--surf);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #fff;
+}
+/* Thinner when zoomed out, where the pins are close together */
+.far :is(.pin.surf, .pin.wind)::after { inset: -4px; border-width: 3px; box-shadow: none; }
+
+/* The button next to the zoom buttons, as the map always starts there */
+#spot-map { position: relative; }
+.coming-up { position: absolute; z-index: 1; top: 10px; left: 54px; }
+.coming-up .opener { display: flex; align-items: center; gap: .4rem; min-height: 2.15rem; padding: 0 .7rem; border: 2px solid rgba(18, 48, 63, .3); border-radius: 2rem; background: #fff; background-clip: padding-box; color: var(--ink); font-size: .9rem; font-weight: 700; white-space: nowrap; }
+.coming-up .opener:hover { background-color: var(--water); }
+.coming-up .count { min-width: 1.4rem; padding: 0 .35rem; border-radius: 1rem; background: var(--mark); color: #fff; font-size: .8rem; line-height: 1.4rem; text-align: center; }
+.coming-up dialog { font-size: .85rem; }
+.coming-up dialog > div { padding: .75rem 1rem; }
+.coming-up h2 { font-size: 1.05rem; }
+.coming-up section { padding-block: .45rem .3rem; border-top: 1px solid var(--line); }
+.coming-up h3 { margin: 0 0 .1rem; font-size: .9rem; }
+.coming-up h3 small { color: var(--quiet); font-weight: 400; }
+.coming-up section ul { padding: 0; list-style: none; }
+.coming-up section li { display: flex; margin: 0; font-variant-numeric: tabular-nums; line-height: 1.75rem; }
+.coming-up li .when { flex: 0 0 3.1rem; color: var(--quiet); }
+.coming-up li b { flex: 0 0 3.4rem; }
+.coming-up li .where { display: flex; flex-wrap: wrap; column-gap: .9rem; }
+.coming-up li.rough, .coming-up li.rough a:not(:hover) { color: #6f8794; }
+.coming-up li.rough b { font-weight: 400; }
+.coming-up .rough .key { border-color: color-mix(in srgb, var(--box) 45%, #fff); }
+.coming-up details { padding-top: .5rem; border-top: 1px solid var(--line); color: var(--quiet); }
+.coming-up details p { margin: .4rem 0 0; }
+
 .place-title { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .place-title a { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; color: var(--sea); white-space: nowrap; }
 .place-title a:hover { color: var(--mark); }

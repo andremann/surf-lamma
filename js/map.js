@@ -149,6 +149,7 @@ new Vue({
         hour: null, // the hour marked in the Compare table
         layer: 'wind10', // of the LaMMA tab, as is the time
         time: null,
+        alerts: [], // the good hours of the next week, see alerts.js
         filter: 'all',
         filters: [{ id: 'all', label: 'All' }, { id: 'webcam', label: 'Webcam' }, { id: 'station', label: 'Wind station' }]
     },
@@ -173,6 +174,7 @@ new Vue({
     },
     watch: {
         visible() { this.draw(); },
+        alerts() { this.draw(); },
         tab() { this.load(); },
         // Without a new entry in the history: Back goes to the place before
         address(address) {
@@ -259,6 +261,20 @@ new Vue({
         draw() {
             PLACES.forEach(place => this.pins[place.id][this.visible.includes(place) ? 'addTo' : 'removeFrom'](this.map));
             this.mark(this.id);
+            this.visible.forEach(this.ring);
+        },
+        // A ring around the pin for each sport with good hours, paler if all
+        // have little trust, and the first ones of each in its tooltip
+        ring(place) {
+            const pin = this.pins[place.id].getElement();
+            const lines = [place.name];
+            ['surf', 'wind'].forEach(kind => {
+                const alerts = this.alerts.filter(alert => alert.place === place.id && alert.kind === kind);
+                pin.classList.toggle(kind, alerts.length > 0);
+                pin.classList.toggle(kind + '-rough', alerts.length > 0 && alerts.every(alert => alert.rough));
+                if (alerts.length) lines.push((kind === 'surf' ? 'Surf: ' : 'Wind: ') + alerts[0].day + ', ' + alerts[0].span + ', ' + alerts[0].values + (alerts[0].sure ? ', trust ' + alerts[0].sure : ''));
+            });
+            pin.title = lines.join('\n');
         }
     },
     mounted() {

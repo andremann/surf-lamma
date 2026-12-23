@@ -3,11 +3,11 @@
 // Unlike the Windguru widgets it has no limit on the number of spots.
 // Wind models have no waves: each one is shown with the wave model of the same
 // weather centre, if there is one. To add a model, add its Open-Meteo names here.
-// The finest grid comes first.
+// The finest grid comes first. `meta` is the name for the update times, if different.
 const MODELS = [
     { label: 'AROME-HD', grid: '1.5 km', wind: 'meteofrance_arome_france_hd', waves: 'meteofrance_wave', wavesLabel: 'MFWAM' },
     { label: 'ICON-2I', grid: '2 km', wind: 'italia_meteo_arpae_icon_2i' },
-    { label: 'ICON-EU', grid: '7 km', wind: 'icon_eu', waves: 'ewam', wavesLabel: 'EWAM' },
+    { label: 'ICON-EU', grid: '7 km', wind: 'icon_eu', meta: 'dwd_icon_eu', waves: 'ewam', wavesLabel: 'EWAM' },
     { label: 'ECMWF', grid: '9 km', wind: 'ecmwf_ifs', waves: 'ecmwf_wam', wavesLabel: 'ECMWF WAM' } // no swell data
 ];
 
@@ -79,6 +79,30 @@ function isNight(moment, at) {
     return height < -.833 * rad;
 }
 
+// Which hours of a model are promising: `good` for surfing, `solid` for wind sports
+// and `gusty` for wind sports with the gusts only. `hours` say if they are at
+// night, and `get` gives the function from an hour to the value of a field.
+// The boxes of the table and the alerts of the map both come from here.
+function judge(hours, get) {
+    // By day, plus the hour before sunrise and the one after sunset if the
+    // daytime hour next to them is just as good
+    const lit = marks => marks.map((mark, i) => mark && (!hours[i].night || [i - 1, i + 1].some(near => marks[near] && !hours[near].night)));
+    const [height, period] = ['wave_height', 'wave_period'].map(field => get('waves', field));
+    const [speed, direction, gusts] = ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m'].map(field => get('wind', field));
+    const good = lit(hours.map((hour, i) => promising(height(i), period(i), speed(i), direction(i))));
+    const enough = hours.map((hour, i) => Math.round(speed(i)) >= WINDY.wind);
+    const windy = lit(hours.map((hour, i) => enough[i] || (Math.round(speed(i)) >= WINDY.gustyWind && Math.round(gusts(i)) >= WINDY.gusts)));
+    // Hours that only the gusts make good, with no better ones in the same run
+    const gusty = windy.map((mark, i) => {
+        if (!mark) return false;
+        let [from, to] = [i, i];
+        while (windy[from - 1]) from--;
+        while (windy[to + 1]) to++;
+        return !enough.slice(from, to + 1).includes(true);
+    });
+    return { good: good, solid: windy.map((mark, i) => mark && !gusty[i]), gusty: gusty };
+}
+
 function shade(scale, value) {
     const next = scale.findIndex(stop => stop[0] >= value);
     // Scales that start from white have no colour below their first value
@@ -101,6 +125,19 @@ function openMeteo(host, path, at, from, extra) {
     }).then(data => data.hourly);
 }
 
+// When the latest forecast of each wind model came out, by label. `run` is the
+// hour it starts from. A model whose time is not available is left out.
+function modelUpdates() {
+    const format = (seconds, options) => new Date(seconds * 1000).toLocaleString('en-GB', options).replace(/,| at/, ''); // depends on the browser
+    return Promise.all(MODELS.map(model => fetch('https://api.open-meteo.com/data/' + (model.meta || model.wind) + '/static/meta.json')
+        .then(response => response.json()).then(meta => ({
+            [model.label]: {
+                time: format(meta.last_run_availability_time, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' }),
+                run: format(meta.last_run_initialisation_time, { hour: '2-digit', timeZone: 'UTC' })
+            }
+        })).catch(() => ({})))).then(all => Object.assign({}, ...all));
+}
+
 // Going back to a place does not ask for its data again, for half an hour
 const compareCache = {};
 function compareData(at) {
@@ -111,6 +148,7 @@ function compareData(at) {
         // Wind is still worth showing without waves
         openMeteo('marine-api', 'marine', at, 'waves').catch(() => null)
     ]);
+    data.updates = modelUpdates(); // apart, so that the table does not wait for it
     compareCache[at] = { time: Date.now(), data: data };
     data.then(([, waves]) => { if (!waves) delete compareCache[at]; }, () => { delete compareCache[at]; });
     return data;
@@ -132,9 +170,6 @@ function compareTable([wind, waves], at) {
         const moment = fromItalian(time);
         return { label: time.slice(11, 13), first: i > 0 && time.slice(11, 13) === '00', night: isNight(moment, at), utc: hourText(moment) };
     });
-    // By day, plus the hour before sunrise and the one after sunset if the
-    // daytime hour next to them is just as good
-    const lit = marks => marks.map((mark, i) => mark && (!hours[i].night || [i - 1, i + 1].some(near => marks[near] && !hours[near].night)));
     const days = [];
     times.forEach(time => {
         const name = new Date(time.slice(0, 10) + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -188,21 +223,7 @@ function compareTable([wind, waves], at) {
             const values = sources[from] && model[from] && sources[from][field + '_' + model[from]];
             return i => values ? values[places[from][i]] : null;
         };
-        const [height, period] = ['wave_height', 'wave_period'].map(field => get('waves', field));
-        const [speed, direction] = ['wind_speed_10m', 'wind_direction_10m'].map(field => get('wind', field));
-        const gusts = get('wind', 'wind_gusts_10m');
-        const good = lit(hours.map((hour, i) => promising(height(i), period(i), speed(i), direction(i))));
-        const enough = hours.map((hour, i) => Math.round(speed(i)) >= WINDY.wind);
-        const windy = lit(hours.map((hour, i) => enough[i] || (Math.round(speed(i)) >= WINDY.gustyWind && Math.round(gusts(i)) >= WINDY.gusts)));
-        // Hours that only the gusts make good, with no better ones in the same run
-        const gusty = windy.map((mark, i) => {
-            if (!mark) return false;
-            let [from, to] = [i, i];
-            while (windy[from - 1]) from--;
-            while (windy[to + 1]) to++;
-            return !enough.slice(from, to + 1).includes(true);
-        });
-        const solid = windy.map((mark, i) => mark && !gusty[i]);
+        const { good, solid, gusty } = judge(hours, get);
         // What to say about each hour, if anything
         const tips = hours.map((hour, i) => [good[i] && 'surfing', solid[i] && 'windsurfing and wingfoiling', gusty[i] && 'windsurfing and wingfoiling with the gusts'].filter(Boolean).join(', ')).map(tip => tip ? 'Promising for ' + tip : null);
         // A box around the wave or wind rows of each run of promising hours
@@ -252,6 +273,7 @@ Vue.component('compare-help', {
                     <h3>The models</h3>
                     <ul>
                         <li>The most detailed one comes first.</li>
+                        <li>Under the name is when its latest forecast came out, in Italian time. Waves have updates of their own.</li>
                         <li>Each stops at a different point: AROME-HD after about two days, ECMWF after two weeks, when it is only a rough idea.</li>
                         <li>ICON-2I has no waves, and ECMWF no separate swell.</li>
                     </ul>
@@ -269,7 +291,7 @@ function readMark(text) {
 // `mark` is the hour marked with a click, see readMark, or null
 Vue.component('model-compare', {
     props: ['at', 'mark'],
-    data: () => ({ status: 'loading', table: null, waves: true, now: null }), // loading | ready | error
+    data: () => ({ status: 'loading', table: null, waves: true, now: null, updates: {} }), // loading | ready | error
     template: `
         <div class="compare">
             <div v-if="status !== 'ready'" class="widget-status" role="status">
@@ -287,7 +309,7 @@ Vue.component('model-compare', {
                                 <th v-for="day in table.days" v-bind:key="day.name" v-bind:colspan="day.span" scope="colgroup"><span>{{ day.span > 2 ? day.name : day.name.slice(0, 3) }}</span></th>
                             </tr>
                             <tr class="hours">
-                                <th></th>
+                                <th><span v-if="updates[group.model.label]" v-bind:title="'Last update, in Italian time: forecast of ' + updates[group.model.label].run + ' UTC'"><span class="long">Updated </span>{{ updates[group.model.label].time }}</span></th>
                                 <td v-for="(hour, i) in table.hours" v-bind:key="i" v-bind:class="{first: hour.first, night: hour.night}"
                                     v-bind:title="group.tips[i]" v-bind:aria-label="group.tips[i] ? hour.label + ', ' + group.tips[i] : null">{{ hour.label }}</td>
                             </tr>
@@ -375,7 +397,9 @@ Vue.component('model-compare', {
         },
         load() {
             this.status = 'loading';
-            compareData(this.at).then(data => {
+            const asked = compareData(this.at);
+            asked.updates.then(updates => { this.updates = Object.freeze(updates); });
+            asked.then(data => {
                 this.waves = Boolean(data[1]);
                 this.table = compareTable(data, this.at);
                 this.status = 'ready';
