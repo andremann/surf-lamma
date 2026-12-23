@@ -1,6 +1,7 @@
 // The spot map: a pin for each spot in spots.js, plus one for each live link in
-// links.js that does not belong to a spot. The open place is kept in the
-// address (/#Baratti), so it can be shared.
+// links.js that does not belong to a spot. What is open is kept in the address,
+// so it can be shared: #place/tab/LaMMA map/hour, up to the last one that is not
+// the default. For example #Baratti, or #Baratti/LaMMA/gusts/2026-12-24T14Z.
 const PLACES = SPOTS.map(spot => ({
     id: spot.id,
     name: spot.name,
@@ -68,19 +69,24 @@ const LAMMA_SCALES = {
 };
 const CROP = { width: 300, height: 240 };
 
+// `slug` is the name in the address
+const LAMMA_LAYERS = [
+    { id: 'wind10', slug: 'wind', label: 'Wind' },
+    { id: 'windgust', slug: 'gusts', label: 'Gusts' },
+    { id: 'swh', slug: 'waves', label: 'Wave height' },
+    { id: 'mwp', slug: 'period', label: 'Period' }
+];
+
+// `time` is null for about now
 Vue.component('lamma-crop', {
-    props: ['at', 'name'],
+    props: ['at', 'name', 'layer', 'time'],
     data() {
-        const start = lammaNow();
-        return {
-            run: lammaRun(), tick: start, start: start, last: LAMMA_STEPS, layer: 'wind10', error: false,
-            layers: [{ id: 'wind10', label: 'Wind' }, { id: 'windgust', label: 'Gusts' }, { id: 'swh', label: 'Wave height' }, { id: 'mwp', label: 'Period' }]
-        };
+        return { run: lammaRun(), start: lammaNow(), last: LAMMA_STEPS, error: false, layers: LAMMA_LAYERS };
     },
     template: `
         <div class="lamma">
             <div class="widget-switch" role="group" aria-label="LaMMA map">
-                <button v-for="l in layers" v-bind:key="l.id" type="button" v-bind:aria-pressed="String(layer === l.id)" v-on:click="layer = l.id">{{ l.label }}</button>
+                <button v-for="l in layers" v-bind:key="l.id" type="button" v-bind:aria-pressed="String(layer === l.id)" v-on:click="$emit('update:layer', l.id)">{{ l.label }}</button>
             </div>
             <div class="lamma-time"><img v-bind:src="src" alt="" v-show="!error"></div>
             <div class="lamma-crop">
@@ -94,9 +100,9 @@ Vue.component('lamma-crop', {
             <div class="lamma-steps" role="group" aria-label="Forecast hour">
                 <template v-for="n in [-6, -1, 0, 1, 6]">
                     <button v-if="n" v-bind:key="n" type="button" v-bind:disabled="tick + n < 1 || tick + n > last"
-                        v-on:click="tick += n">{{ n > 0 ? '+' : '−' }}{{ Math.abs(n) }} h</button>
-                    <button v-else key="reset" type="button" class="now" v-bind:disabled="tick === start" v-on:click="tick = start"
-                        title="Italian time. Back to about now"><span>{{ time.day }}</span> <strong>{{ time.hour }}<i v-if="tick !== start"
+                        v-on:click="go(tick + n)">{{ n > 0 ? '+' : '−' }}{{ Math.abs(n) }} h</button>
+                    <button v-else key="reset" type="button" class="now" v-bind:disabled="tick === start" v-on:click="go(start)"
+                        title="Italian time. Back to about now"><span>{{ shown.day }}</span> <strong>{{ shown.hour }}<i v-if="tick !== start"
                         class="bi bi-arrow-counterclockwise" role="img" aria-label="Back to about now"></i></strong></button>
                 </template>
             </div>
@@ -106,7 +112,8 @@ Vue.component('lamma-crop', {
     computed: {
         area() { return LAMMA_AREAS.find(area => this.at[0] >= area.south); },
         src() { return LAMMA + this.layer + '.' + this.area.id + '.' + this.tick + '.png'; },
-        time() { return lammaTime(this.run, this.tick); },
+        tick() { return this.time === null ? this.start : lammaTick(this.run, this.time); },
+        shown() { return lammaTime(this.run, this.tick); },
         scale() { return LAMMA_SCALES[this.layer]; },
         crop() {
             const x = this.area.x0 + (this.at[1] - this.area.lon) * LAMMA_PX.lon;
@@ -121,10 +128,15 @@ Vue.component('lamma-crop', {
                 pin: { left: percent((x - left) / CROP.width), top: percent((y - top) / CROP.height) }
             };
         }
+    },
+    methods: {
+        go(tick) { this.$emit('update:time', tick === this.start ? null : this.run + (tick - 1) * HOUR); }
     }
 });
 
 new Vue({ el: '#site-menu', data: { live: LIVE_LINKS } });
+
+const TABS = ['Compare', 'LaMMA'].concat(...PLACES.map(place => place.widgets.map(widget => widget.label)));
 
 const HOME = '3P'; // the spot the home button of the map goes to
 
@@ -133,6 +145,8 @@ new Vue({
     data: {
         id: null,
         chosen: 'Compare', // the label of a Windguru widget, Compare or LaMMA
+        layer: 'wind10', // of the LaMMA tab, as is the time
+        time: null,
         filter: 'all',
         filters: [{ id: 'all', label: 'All' }, { id: 'webcam', label: 'Webcam' }, { id: 'station', label: 'Wind station' }]
     },
@@ -150,6 +164,7 @@ new Vue({
         tab() {
             return !this.place || this.tabs.includes(this.chosen) ? this.chosen : this.tabs[0];
         },
+        address() { return this.link(this.id); },
         widget() {
             return this.place.widgets.find(widget => widget.label === this.tab);
         }
@@ -157,6 +172,10 @@ new Vue({
     watch: {
         visible() { this.draw(); },
         tab() { this.load(); },
+        // Without a new entry in the history: Back goes to the place before
+        address(address) {
+            if (this.place && location.hash !== address) history.replaceState(null, '', address);
+        },
         id(id, before) {
             this.load();
             [before, id].forEach(key => this.mark(key));
@@ -179,7 +198,17 @@ new Vue({
         offers(link) {
             return link.has.map(kind => kind === 'webcam' ? 'webcam' : 'wind station').join(' and ');
         },
-        open(id) { location.hash = id || ''; },
+        // The address of a place with the tab, the LaMMA map and the hour open now
+        link(id) {
+            const parts = [id];
+            if (this.chosen !== 'Compare') parts.push(this.chosen);
+            if (this.chosen === 'LaMMA' && (this.layer !== 'wind10' || this.time !== null)) {
+                parts.push(LAMMA_LAYERS.find(layer => layer.id === this.layer).slug);
+                if (this.time !== null) parts.push(hourText(this.time));
+            }
+            return '#' + parts.join('/');
+        },
+        open(id) { location.hash = id ? this.link(id) : ''; },
         center() { this.map.setView(this.place.at, Math.max(this.map.getZoom(), 12)); },
         // Under the zoom buttons
         addHome() {
@@ -205,8 +234,19 @@ new Vue({
             control.addTo(this.map);
         },
         read() {
-            const id = decodeURIComponent(location.hash.slice(1));
+            const [id, tab, slug, hour] = decodeURIComponent(location.hash.slice(1)).split('/');
             this.id = PLACES.some(place => place.id === id) ? id : null;
+            if (!this.id) return;
+            this.chosen = TABS.find(name => name === tab) || 'Compare';
+            if (this.chosen === 'LaMMA') {
+                this.layer = (LAMMA_LAYERS.find(layer => layer.slug === slug) || LAMMA_LAYERS[0]).id;
+                // An hour that LaMMA no longer has, or not yet, becomes about now
+                const time = readHour(hour);
+                const tick = lammaTick(lammaRun(), time);
+                this.time = tick >= 1 && tick <= LAMMA_STEPS && tick !== lammaNow() ? time : null;
+            }
+            // A mistyped address is put right, even if nothing else changed
+            if (location.hash !== this.address) history.replaceState(null, '', this.address);
         },
         mark(id) {
             const pin = this.pins[id];

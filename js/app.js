@@ -1,13 +1,6 @@
 const LAMMA_URL = 'http://www.lamma.rete.toscana.it/models/';
 const LAMMA_HR_ZOOM_URL = 'https://www.lamma.toscana.it/models/';
 
-const router = new VueRouter({
-    routes: [
-        {path: '/model/:model'},
-        {path: '/model/:model/tick/:tick'}
-    ]
-})
-
 // One LaMMA map. Dims while the next image loads, and fetches the following
 // step in advance so that stepping forward is quick.
 Vue.component('forecast-map', {
@@ -37,28 +30,42 @@ new Vue({
     data: {live: LIVE_LINKS}
 })
 
+// What is open is kept in the address, so it can be shared, except for what is as
+// at the start: classic.html#spot/tab/hr/period/gusts/zoom/hour. For example
+// classic.html#hr/2026-12-24T14Z, or classic.html#Baratti/WG.
 var app = new Vue({
-    router,
     el: '#lamma-surf',
     data: {
         run: lammaRun(),
         start: lammaNow(),
+        time: null, // null for about now
+        hr: false,
         period: false,
         gust: false,
-        zoom: false
+        zoom: false,
+        spot: null, // the open one, and its tab
+        tab: COMPARE
     },
     computed: {
         model() {
-            return this.$route.params.model === 'ww3hrecm' ? 'ww3hrecm' : 'ww3lrecm';
+            return this.hr ? 'ww3hrecm' : 'ww3lrecm';
         },
         tick() {
-            return Math.max(1, Number(this.$route.params.tick) || this.start);
+            return this.time === null ? this.start : lammaTick(this.run, this.time);
         },
-        time() {
+        shown() {
             return lammaTime(this.run, this.tick);
         },
-        hr() {
-            return this.model === 'ww3hrecm';
+        address() {
+            return '#' + [
+                this.spot,
+                this.spot && this.tab !== COMPARE && this.tab,
+                this.hr && 'hr',
+                this.period && 'period',
+                this.gust && 'gusts',
+                this.zoom && 'zoom',
+                this.time !== null && hourText(this.time)
+            ].filter(Boolean).join('/');
         },
         area() {
             if (this.hr) return this.zoom ? 'A' : 'AA';
@@ -70,7 +77,33 @@ var app = new Vue({
             return [waves, wind];
         }
     },
+    watch: {
+        address() { this.write(); }
+    },
     methods: {
+        // Without new entries in the history, or Back would go through every step
+        write() {
+            if ((location.hash || '#') !== this.address) history.replaceState(null, '', this.address === '#' ? location.pathname : this.address);
+        },
+        read() {
+            const parts = decodeURIComponent(location.hash.slice(1)).split('/');
+            // Old addresses are like #/model/ww3hrecm/tick/30
+            this.hr = parts.includes('hr') || parts.includes('ww3hrecm');
+            this.period = parts.includes('period');
+            this.gust = parts.includes('gusts');
+            this.zoom = parts.includes('zoom');
+            // An hour before the start of the forecast becomes about now
+            const time = readHour(parts.find(part => /^\d{4}-\d\d-\d\dT\d\dZ$/.test(part)));
+            this.go(time >= this.run ? lammaTick(this.run, time) : this.start);
+            const spot = SPOTS.find(spot => parts.includes(spot.id));
+            const widget = spot && spot.widgets.find(widget => parts.includes(widget.label));
+            this.spot = spot ? spot.id : null;
+            this.tab = widget ? widget.label : COMPARE;
+            this.write();
+        },
+        restore() {
+            this.$refs.spots.restore(this.spot, this.tab);
+        },
         handleKeyDown(event) {
             // Leave browser shortcuts such as Ctrl+R alone
             if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -87,13 +120,13 @@ var app = new Vue({
             return base + this.model + '/last/' + layer + '.' + this.area + '.' + tick + '.png';
         },
         go(tick) {
-            this.$router.push('/model/' + this.model + '/tick/' + Math.max(1, tick));
+            this.time = tick === this.start ? null : this.run + (Math.max(1, tick) - 1) * HOUR;
         },
         step(n) {
             this.go(this.tick + n);
         },
         swap_model() {
-            this.$router.push('/model/' + (this.hr ? 'ww3lrecm' : 'ww3hrecm') + '/tick/' + this.tick);
+            this.hr = !this.hr;
         },
         toggle_zoom() {
             this.zoom = !this.zoom;
@@ -106,10 +139,15 @@ var app = new Vue({
         }
     },
     created() {
-        // A step kept in an old link or tab is for another day: start from now
-        this.$router.replace('/model/' + this.model + '/tick/' + this.start);
+        this.read();
     },
     mounted() {
         window.addEventListener('keydown', this.handleKeyDown);
+        window.addEventListener('hashchange', () => {
+            this.read();
+            this.restore();
+        });
+        // Bootstrap, which opens the spot, is only there once the page is complete
+        document.addEventListener('DOMContentLoaded', this.restore);
     }
 })

@@ -68,7 +68,8 @@ Vue.component('spot-forecasts', {
     data: () => ({
         spots: SPOTS,
         selected: Object.fromEntries(SPOTS.map(spot => [spot.id, COMPARE])),
-        compared: Object.fromEntries(SPOTS.map(spot => [spot.id, false])) // table asked for
+        compared: Object.fromEntries(SPOTS.map(spot => [spot.id, false])), // table asked for
+        opened: null
     }),
     template: `
         <div class="accordion" id="accordion">
@@ -106,7 +107,35 @@ Vue.component('spot-forecasts', {
                 </div>
             </div>
         </div>`,
+    computed: {
+        // The label of the tab in view
+        tab() {
+            const spot = this.spots.find(spot => spot.id === this.opened);
+            const widget = spot && spot.widgets.find(widget => widget.uid === this.selected[spot.id]);
+            return widget ? widget.label : COMPARE;
+        }
+    },
+    watch: {
+        opened() { this.$emit('change', this.opened, this.tab); },
+        tab() { this.$emit('change', this.opened, this.tab); }
+    },
     methods: {
+        // Opens a spot on a tab, or closes the open one without an id
+        restore(id, label) {
+            if (typeof bootstrap === 'undefined') return;
+            const panel = id => bootstrap.Collapse.getOrCreateInstance(document.getElementById('collapse' + id), { toggle: false });
+            if (!id) {
+                if (this.opened) panel(this.opened).hide();
+                return;
+            }
+            const widget = this.spots.find(spot => spot.id === id).widgets.find(widget => widget.label === label);
+            this.select(id, widget ? widget.uid : COMPARE);
+            const element = document.getElementById('collapse' + id);
+            const show = () => element.closest('.accordion-item').scrollIntoView();
+            if (this.opened === id) return show();
+            element.addEventListener('shown.bs.collapse', show, { once: true });
+            panel(id).show();
+        },
         links(id) {
             const live = LIVE_LINKS.filter(link => link.spot === id);
             return live.map(link => ({ url: link.url, has: link.has, label: live.length > 1 ? link.name : 'Live' }))
@@ -127,7 +156,12 @@ Vue.component('spot-forecasts', {
     },
     mounted() {
         this.$el.addEventListener('show.bs.collapse', event => {
-            this.view(event.target.dataset.spot);
+            this.opened = event.target.dataset.spot;
+            this.view(this.opened);
+        });
+        // Not when it closes because another one is opening
+        this.$el.addEventListener('hide.bs.collapse', event => {
+            if (this.opened === event.target.dataset.spot) this.opened = null;
         });
 
         // A tall panel closing above can push the opened spot off screen

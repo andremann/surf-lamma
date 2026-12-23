@@ -54,7 +54,7 @@
                     <button type="button" v-bind:disabled="tick <= 6" v-on:click="step(-6)" aria-label="Back 6 steps">&minus;6</button>
                     <button type="button" class="main" v-bind:disabled="tick <= 1" v-on:click="step(-1)" aria-label="Previous step"><i class="bi bi-chevron-left"></i></button>
                     <button type="button" class="now" v-on:click="go(start)" v-bind:disabled="tick === start" title="Italian time. Back to about now (r)">
-                        <span>{{ time.day }}</span> <strong>{{ time.hour }}<i v-if="tick !== start" class="bi bi-arrow-counterclockwise" role="img" aria-label="Back to about now"></i></strong></button>
+                        <span>{{ shown.day }}</span> <strong>{{ shown.hour }}<i v-if="tick !== start" class="bi bi-arrow-counterclockwise" role="img" aria-label="Back to about now"></i></strong></button>
                     <button type="button" class="main" v-on:click="step(1)" aria-label="Next step"><i class="bi bi-chevron-right"></i></button>
                     <button type="button" v-on:click="step(6)" aria-label="Forward 6 steps">+6</button>
                     <button type="button" v-on:click="step(12)" aria-label="Forward 12 steps">+12</button>
@@ -69,7 +69,7 @@
         </section>
 
         <section class="spots" aria-label="Spots">
-            <spot-forecasts></spot-forecasts>
+            <spot-forecasts ref="spots" v-on:change="(id, label) => { spot = id; tab = label; }"></spot-forecasts>
         </section>
 
         <footer>
@@ -80,7 +80,6 @@
         </footer>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/vue-router@2.0.0/dist/vue-router.min.js"></script>
     <script src="./js/xmas.js"></script>
     <script src="./js/links.js"></script>
     <script src="./js/spots.js"></script>

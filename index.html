@@ -87,7 +87,8 @@
                     <forecast-widget ref="widget" v-bind:key="place.id + widget.uid" v-bind:widget="widget"></forecast-widget>
                 </div>
                 <model-compare v-else-if="tab === 'Compare'" v-bind:key="'compare' + place.id" v-bind:at="place.at"></model-compare>
-                <lamma-crop v-else v-bind:key="'lamma' + place.id" v-bind:at="place.at" v-bind:name="place.name"></lamma-crop>
+                <lamma-crop v-else v-bind:key="'lamma' + place.id" v-bind:at="place.at" v-bind:name="place.name"
+                    v-bind:layer.sync="layer" v-bind:time.sync="time"></lamma-crop>
             </template>
         </section>
     </main>
