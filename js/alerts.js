@@ -6,6 +6,8 @@ const ALERT_DAYS = 7;
 // Places without alerts: never, or not on a day when the place given here has one
 // for the same sport
 const ALERT_SKIP = { Calignaia: 'always', Antignano: '3P', Chioma: 'Quercianella' };
+// The known surf spots: only these have alerts for surf
+const ALERT_SURF = ['Tirrenia', '3P', 'Antignano', 'Quercetano', 'Rosignano', 'Lillatro', 'Sanvi', 'Baratti'];
 const ALERT_FIELDS = {
     wind: ['wind_speed_10m', 'wind_gusts_10m', 'wind_direction_10m'],
     waves: ['wave_height', 'wave_period']
@@ -27,7 +29,7 @@ const ALERT_WAVES = ['gwam', 'ncep_gfswave016'];
 // Alerts with less trust than this are paler
 const ALERT_TRUSTED = .5;
 // and with less than this they are not shown
-const ALERT_LEAST = .2;
+const ALERT_LEAST = .3;
 
 // One request for all the places, given as positions
 function alertData(host, path, positions, from, extra) {
@@ -176,9 +178,10 @@ function italian(moment, options) {
 // `all` includes those that are not shown.
 function comingAlerts(alerts, all) {
     const start = Math.floor(Date.now() / HOUR) * HOUR;
-    const coming = alerts.map(alert => {
-        const hours = alert.hours.filter(hour => hour.time >= start && hour.time < start + ALERT_DAYS * 24 * HOUR);
-        if (!hours.length) return null;
+    const coming = alerts.filter(alert => alert.kind !== 'surf' || ALERT_SURF.includes(alert.place)).map(alert => {
+        const hours = alert.hours.filter(hour => hour.time >= start);
+        // One that starts within the week is shown to its end
+        if (!hours.length || hours[0].time >= start + ALERT_DAYS * 24 * HOUR) return null;
         const hour = moment => italian(moment, { hour: '2-digit' });
         return {
             place: alert.place, kind: alert.kind, hours: hours, start: hours[0].time,
@@ -227,7 +230,7 @@ function alertValues(kind, hours) {
 
 // The button on the map with the list of what is coming. `change` gives the alerts.
 Vue.component('coming-up', {
-    data: () => ({ status: 'loading', alerts: [], waves: true, days: ALERT_DAYS, kinds: ALERT_KINDS }), // loading | ready | error
+    data: () => ({ status: 'loading', alerts: [], waves: true, days: ALERT_DAYS, kinds: ALERT_KINDS, help: false }), // loading | ready | error
     template: `
         <div class="coming-up">
             <button type="button" class="opener" v-on:click="show"><i class="bi bi-bell-fill" aria-hidden="true"></i> Coming up
@@ -236,9 +239,15 @@ Vue.component('coming-up', {
             <dialog ref="list" aria-label="Coming up" v-on:click.self="$refs.list.close()">
                 <div>
                     <header>
-                        <h2>Good hours in the next {{ days }} days</h2>
+                        <h2>Good hours<span class="long"> in the</span><span class="short">,</span> next {{ days }} days</h2>
+                        <button type="button" class="help" v-bind:aria-expanded="String(help)" v-on:click="explain">(how to read)</button>
                         <button type="button" class="btn-close" aria-label="Close" v-on:click="$refs.list.close()"></button>
                     </header>
+                    <div v-if="help" class="explained">
+                        <p>The % is trust: how many forecasts agree, out of all the models for the first three days or so, then of 51 runs of ECMWF. It is an estimate, and rougher for surf. Below 50% is paler, and below 30% is left out.</p>
+                        <p>Waves, period, wind and gusts are the highest of those hours. The wind direction is the mean: SW comes from the south-west, and the arrow points where it goes.</p>
+                        <p>The rules are those of the boxes in the Compare table, borderline ones left out. Surf alerts are only for the known surf spots. The alert is for the most detailed model with good hours that day. Hours are in Italian time. Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+                    </div>
                     <div v-if="status !== 'ready'" class="widget-status" role="status">
                         <template v-if="status === 'error'">The forecast did not load. <button type="button" v-on:click="load">Retry</button></template>
                         <template v-else><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading forecast…</template>
@@ -258,12 +267,6 @@ Vue.component('coming-up', {
                                 </li>
                             </ul>
                         </section>
-                        <details>
-                            <summary>How to read this</summary>
-                            <p>The % is trust: how many forecasts agree, out of all the models for the first three days or so, then of 51 runs of ECMWF. It is an estimate, and rougher for surf. Below 50% is paler, and below 20% is left out.</p>
-                            <p>Waves, period, wind and gusts are the highest of those hours. The wind direction is the mean: SW comes from the south-west, and the arrow points where it goes.</p>
-                            <p>The rules are those of the boxes in the Compare table, borderline ones left out. The alert is for the most detailed model with good hours that day. Hours are in Italian time. Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
-                        </details>
                     </template>
                 </div>
             </dialog>
@@ -300,6 +303,10 @@ Vue.component('coming-up', {
         }
     },
     methods: {
+        explain() {
+            this.help = !this.help;
+            this.$refs.list.scrollTop = 0; // where the explanation is
+        },
         show() {
             this.$refs.list.showModal();
             // The page may have been open for hours

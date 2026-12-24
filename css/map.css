@@ -95,8 +95,18 @@
 .coming-up li.rough, .coming-up li.rough a:not(:hover) { color: #6f8794; }
 .coming-up li.rough b { font-weight: 400; }
 .coming-up .rough .key { border-color: color-mix(in srgb, var(--box) 45%, #fff); }
-.coming-up details { padding-top: .5rem; border-top: 1px solid var(--line); color: var(--quiet); }
-.coming-up details p { margin: .4rem 0 0; }
+.coming-up .help { margin-right: auto; padding: .6rem .4rem; border: 0; background: none; color: var(--quiet); font-size: .8rem; line-height: 1; white-space: nowrap; }
+.coming-up .help:hover, .coming-up .help[aria-expanded=true] { color: var(--mark); }
+.coming-up .explained { padding-bottom: .5rem; color: var(--quiet); }
+.coming-up .explained p { margin: 0 0 .4rem; }
+.coming-up .short { display: none; }
+@media (max-width: 575.98px) {
+  /* The title and the help on one line */
+  .coming-up h2 { font-size: .95rem; }
+  .coming-up .long { display: none; }
+  .coming-up .short { display: inline; }
+  .coming-up .help { padding-inline: .3rem 0; font-size: .75rem; }
+}
 
 .place-title { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .place-title a { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; color: var(--sea); white-space: nowrap; }

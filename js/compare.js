@@ -45,7 +45,8 @@ const COMPARE_PAST = 2; // hours shown before the current one, if they are of to
 // What makes an hour promising for surfing, from dawn to dusk and with the values as
 // shown in the table. Wind from the land keeps the waves clean, so it may be
 // stronger; `land` is right for a coast facing west to south-west, in degrees.
-const PROMISING = { height: .6, period: 7, wind: 10, landWind: 18, land: [10, 130] };
+// Each of `waves` is enough: longer waves may be a little lower.
+const PROMISING = { waves: [{ height: .5, period: 8 }, { height: .6, period: 7 }], wind: 10, landWind: 18, land: [10, 130] };
 // The same for windsurfing and wingfoiling, in knots: enough wind without the
 // gusts, or a little less with good gusts, which gets a dashed box if there is
 // nothing better next to it
@@ -57,7 +58,7 @@ const PROMISING_HOURS = 2;
 function promising(height, period, wind, direction) {
     if ([height, period, wind, direction].some(value => value === null || value === undefined)) return false;
     const fromLand = direction >= PROMISING.land[0] && direction <= PROMISING.land[1];
-    return Number(height.toFixed(1)) >= PROMISING.height && Math.round(period) >= PROMISING.period
+    return PROMISING.waves.some(least => Number(height.toFixed(1)) >= least.height && Math.round(period) >= least.period)
         && Math.round(wind) <= (fromLand ? PROMISING.landWind : PROMISING.wind);
 }
 
@@ -263,7 +264,7 @@ Vue.component('compare-help', {
                     </header>
                     <h3>Promising hours</h3>
                     <ul>
-                        <li><span class="key surfing">Surfing</span> waves from {{ promising.height }} m and {{ promising.period }} s, with wind up to {{ promising.wind }} knots, or {{ promising.landWind }} from the land.</li>
+                        <li><span class="key surfing">Surfing</span> waves from {{ promising.waves.map(least => least.height + ' m and ' + least.period + ' s').join(', or ') }}, with wind up to {{ promising.wind }} knots, or {{ promising.landWind }} from the land.</li>
                         <li><span class="key windsurfing">Windsurfing and wingfoiling</span> wind from {{ windy.wind }} knots.</li>
                         <li><span class="key windsurfing gusty">Borderline</span> wind from {{ windy.gustyWind }} knots with gusts from {{ windy.gusts }}.</li>
                         <li>For at least {{ hours }} hours in a row by day, plus the hour before sunrise and the one after sunset if the daytime hour next to them is good too.</li>
