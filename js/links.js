@@ -37,11 +37,6 @@ const LIVE_LINKS = [
     { name: 'Marina di Grosseto', has: ['webcam'], at: [42.7357, 10.9538], windguru: 658834, url: 'https://www.kitesangelsbeach.it/it/live-on-beach/#top' }
 ];
 
-// Approximate, in km: enough to compare places along this coast
-function distance(a, b) {
-    return 111 * Math.hypot(a[0] - b[0], (a[1] - b[1]) * .73);
-}
-
 // Windy's own kite spots along this coast, north to south
 const WINDY_SPOTS = [
     { name: 'Marina di Pisa', at: [43.657, 10.280] },
@@ -65,11 +60,17 @@ const WINDY_SPOTS = [
     { name: 'Marina di Grosseto', at: [42.711, 10.983] }
 ];
 
-// The Windy forecast for a place: its own address if it has one, otherwise
-// AROME winds at the nearest kite spot, with the map centred on the place
-function windyUrl(place) {
-    if (place.windy) return place.windy;
-    const spot = WINDY_SPOTS.slice().sort((a, b) => distance(a.at, place.at) - distance(b.at, place.at))[0];
-    const format = position => position.map(degrees => degrees.toFixed(3));
-    return 'https://www.windy.com/' + format(spot.at).join('/') + '/wind?arome,' + format(place.at).join(',') + ',11,p:kitespots';
-}
+// What else is different on each coast. The other one is in genova.js.
+const COAST = {
+    id: 'livorno',
+    home: '3P', // the spot the home button of the map goes to
+    land: [10, 130], // wind from the land, in degrees: right for a coast facing west to south-west
+    order: at => at[0] - at[1] / 2, // down the coast, which runs south-east: by latitude alone Salivoli would come after Perelli and Carbonifera
+    // The cell of the grid of the ECMWF runs, of a quarter of a degree, on the side of the sea
+    cell: at => [Math.round(at[0] * 4) / 4, Math.floor(at[1] * 4) / 4],
+    // The known surf spots: only these have alerts for surf
+    surf: ['Tirrenia', '3P', 'Antignano', 'Quercetano', 'Rosignano', 'Lillatro', 'Sanvi', 'Baratti'],
+    // Places without alerts: never, or not on a day when the place given here has one
+    // for the same sport
+    skip: { Calignaia: 'always', Antignano: '3P', Chioma: 'Quercianella' }
+};

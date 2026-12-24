@@ -39,16 +39,14 @@ PLACES.forEach(place => {
     if (own) place.note = own.spot.note;
     else if (km >= 1) place.note = 'This Windguru forecast is for ' + forecast.name + ', about ' + km + ' km away.';
 });
-// Down the coast, which runs south-east: by latitude alone Salivoli would come
-// after Perelli and Carbonifera
-const alongCoast = place => place.at[0] - place.at[1] / 2;
-PLACES.sort((a, b) => alongCoast(b) - alongCoast(a));
+PLACES.sort((a, b) => COAST.order(b.at) - COAST.order(a.at));
 
 // LaMMA publishes images only, so this shows the part of its 1.5 km map around
 // the spot. x0/y0 is the pixel of the reference lon/lat on each 850x657 image;
-// the scale is the same on all three.
+// the scale is the same on all of them.
 const LAMMA = 'https://www.lamma.toscana.it/models/ww3hrecm/last/';
 const LAMMA_AREAS = [
+    { id: 'D', south: 44.2, lon: 8.4, lat: 44.4, x0: 80.5, y0: 72.5 }, // Genova
     { id: 'A', south: 43.36, lon: 9.2, lat: 44.2, x0: 37, y0: 39.5 },
     { id: 'B', south: 42.99, lon: 9.4, lat: 43.3, x0: 37, y0: 92 },
     { id: 'C', south: -90, lon: 10, lat: 43, x0: 53.5, y0: 39.5 }
@@ -139,8 +137,6 @@ new Vue({ el: '#site-menu', data: { live: LIVE_LINKS } });
 
 const TABS = ['Compare', 'LaMMA'].concat(...PLACES.map(place => place.widgets.map(widget => widget.label)));
 
-const HOME = '3P'; // the spot the home button of the map goes to
-
 new Vue({
     el: '#spot-map',
     data: {
@@ -217,12 +213,12 @@ new Vue({
         center() { this.map.setView(this.place.at, Math.max(this.map.getZoom(), 12)); },
         // Under the zoom buttons
         addHome() {
-            const home = PLACES.find(place => place.id === HOME);
+            const home = PLACES.find(place => place.id === COAST.home);
             const control = L.control({ position: 'topleft' });
             control.onAdd = () => {
                 const bar = L.DomUtil.create('div', 'leaflet-bar');
                 const link = L.DomUtil.create('a', 'home', bar);
-                link.href = '#' + HOME;
+                link.href = '#' + COAST.home;
                 link.title = 'Home: ' + home.name;
                 link.setAttribute('role', 'button');
                 link.setAttribute('aria-label', link.title);
@@ -231,8 +227,8 @@ new Vue({
                 L.DomEvent.on(link, 'click', event => {
                     L.DomEvent.preventDefault(event);
                     // Already open, but the map may have been moved
-                    if (this.id === HOME) this.center();
-                    else this.open(HOME);
+                    if (this.id === COAST.home) this.center();
+                    else this.open(COAST.home);
                 });
                 return bar;
             };

@@ -44,9 +44,9 @@ const COMPARE_PAST = 2; // hours shown before the current one, if they are of to
 
 // What makes an hour promising for surfing, from dawn to dusk and with the values as
 // shown in the table. Wind from the land keeps the waves clean, so it may be
-// stronger; `land` is right for a coast facing west to south-west, in degrees.
+// stronger; where the land is depends on the coast, see COAST.
 // Each of `waves` is enough: longer waves may be a little lower.
-const PROMISING = { waves: [{ height: .5, period: 8 }, { height: .6, period: 7 }], wind: 10, landWind: 18, land: [10, 130] };
+const PROMISING = { waves: [{ height: .5, period: 8 }, { height: .6, period: 7 }], wind: 10, landWind: 18 };
 // The same for windsurfing and wingfoiling, in knots: enough wind without the
 // gusts, or a little less with good gusts, which gets a dashed box if there is
 // nothing better next to it
@@ -57,7 +57,9 @@ const PROMISING_HOURS = 2;
 
 function promising(height, period, wind, direction) {
     if ([height, period, wind, direction].some(value => value === null || value === undefined)) return false;
-    const fromLand = direction >= PROMISING.land[0] && direction <= PROMISING.land[1];
+    const [from, to] = COAST.land;
+    // The land may be across north, like from 290 to 40
+    const fromLand = from < to ? direction >= from && direction <= to : direction >= from || direction <= to;
     return PROMISING.waves.some(least => Number(height.toFixed(1)) >= least.height && Math.round(period) >= least.period)
         && Math.round(wind) <= (fromLand ? PROMISING.landWind : PROMISING.wind);
 }

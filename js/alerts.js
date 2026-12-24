@@ -3,11 +3,6 @@
 // table, see judge in compare.js, without the borderline ones. The table has boxes
 // for every model; here the finest model with good hours on a day speaks for it.
 const ALERT_DAYS = 7;
-// Places without alerts: never, or not on a day when the place given here has one
-// for the same sport
-const ALERT_SKIP = { Calignaia: 'always', Antignano: '3P', Chioma: 'Quercianella' };
-// The known surf spots: only these have alerts for surf
-const ALERT_SURF = ['Tirrenia', '3P', 'Antignano', 'Quercetano', 'Rosignano', 'Lillatro', 'Sanvi', 'Baratti'];
 const ALERT_FIELDS = {
     wind: ['wind_speed_10m', 'wind_gusts_10m', 'wind_direction_10m'],
     waves: ['wave_height', 'wave_period']
@@ -85,11 +80,6 @@ function placeAlerts(place, wind, waves) {
     }, []);
 }
 
-// The cell of the grid of the runs, of a quarter of a degree, on the side of the sea
-function runCell(place) {
-    return [Math.round(place.at[0] * 4) / 4, Math.floor(place.at[1] * 4) / 4];
-}
-
 // The share of forecasts that agree with an alert, or null if it is not known.
 // `runs` is for its cell, and is needed only without enough models.
 function alertTrust(alert, wind, waves, runs) {
@@ -127,14 +117,14 @@ function trustAlerts(alerts, wind, waves) {
     const place = alert => PLACES.findIndex(place => place.id === alert.place);
     const trust = (alert, runs) => alertTrust(alert, wind[place(alert)], waves && waves[place(alert)], runs);
     alerts.forEach(alert => { alert.trust = trust(alert); });
-    const open = comingAlerts(alerts, true).filter(alert => alert.trust === null && ALERT_SKIP[alert.place] !== 'always');
+    const open = comingAlerts(alerts, true).filter(alert => alert.trust === null && COAST.skip[alert.place] !== 'always');
     if (!open.length) return Promise.resolve(true);
-    const cells = open.map(alert => String(runCell(PLACES[place(alert)]))).filter((cell, i, all) => all.indexOf(cell) === i);
+    const cells = open.map(alert => String(COAST.cell(PLACES[place(alert)].at))).filter((cell, i, all) => all.indexOf(cell) === i);
     return alertData('ensemble-api', 'ensemble', cells.map(cell => cell.split(',')), 'wind', {
         wind_speed_unit: 'kn', hourly: ['wind_speed_10m', 'wind_direction_10m'], models: ALERT_RUNS
     }).then(runs => {
         alerts.filter(alert => alert.trust === null).forEach(alert => {
-            const cell = cells.indexOf(String(runCell(PLACES[place(alert)])));
+            const cell = cells.indexOf(String(COAST.cell(PLACES[place(alert)].at)));
             if (cell >= 0) alert.trust = trust(alert, runs[cell]);
         });
         return true;
@@ -147,10 +137,10 @@ function trustText(trust) {
 }
 
 // Kept for an hour, also for the next visit
-const ALERTS_KEPT = 'surf-lamma-alerts';
+const ALERTS_KEPT = 'surf-lamma-alerts-' + COAST.id;
 function loadAlerts() {
     // Other places or rules make what was kept useless
-    const key = JSON.stringify([PLACES.map(place => [place.id, place.at]), PROMISING, WINDY, PROMISING_HOURS, ALERT_DAYS, 'finest good model']);
+    const key = JSON.stringify([PLACES.map(place => [place.id, place.at]), PROMISING, COAST.land, WINDY, PROMISING_HOURS, ALERT_DAYS, 'finest good model']);
     try {
         const kept = JSON.parse(localStorage.getItem(ALERTS_KEPT));
         if (kept && kept.key === key && Date.now() - kept.time < HOUR) return Promise.resolve({ alerts: kept.alerts, waves: true });
@@ -178,7 +168,7 @@ function italian(moment, options) {
 // `all` includes those that are not shown.
 function comingAlerts(alerts, all) {
     const start = Math.floor(Date.now() / HOUR) * HOUR;
-    const coming = alerts.filter(alert => alert.kind !== 'surf' || ALERT_SURF.includes(alert.place)).map(alert => {
+    const coming = alerts.filter(alert => alert.kind !== 'surf' || COAST.surf.includes(alert.place)).map(alert => {
         const hours = alert.hours.filter(hour => hour.time >= start);
         // One that starts within the week is shown to its end
         if (!hours.length || hours[0].time >= start + ALERT_DAYS * 24 * HOUR) return null;
@@ -197,7 +187,7 @@ function comingAlerts(alerts, all) {
     // Without a trust, for lack of data, they stay
     const likely = coming.filter(alert => alert.trust === null || alert.trust >= ALERT_LEAST);
     return likely.filter(alert => {
-        const instead = ALERT_SKIP[alert.place];
+        const instead = COAST.skip[alert.place];
         return instead !== 'always' && !likely.some(other => other.place === instead && other.day === alert.day && other.kind === alert.kind);
     });
 }
