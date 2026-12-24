@@ -8,12 +8,14 @@ const SPOTS = [
 
 // East to west
 const LIVE_LINKS = [
+    { name: 'Levanto', has: ['webcam'], at: [44.1697, 9.6071], windy: 'https://www.windy.com/44.170/9.607/wind?arome,44.100,9.607,11,p:kitespots', windguru: false, url: 'https://levanto.panomax.com' },
     { name: 'Recco', has: ['webcam'], at: [44.3599, 9.1412], windy: 'https://www.windy.com/44.360/9.141/wind?arome,44.290,9.141,11,p:kitespots', windguru: false, url: 'https://www.skylinewebcams.com/it/webcam/italia/liguria/genova/spiaggia-di-recco.html' },
     { name: 'Bogliasco', has: ['webcam'], at: [44.3772, 9.0684], windy: 'https://www.windy.com/44.377/9.068/wind?arome,44.307,9.068,11,p:kitespots', windguru: false, url: 'https://www.skylinewebcams.com/it/webcam/italia/liguria/genova/borgo-bogliasco.html' },
     { name: 'Voltri 1', has: ['webcam'], spot: 'Voltri', url: 'https://www.skylinewebcams.com/it/webcam/italia/liguria/genova/voltri-genova.html' },
     { name: 'Voltri 2', has: ['webcam'], spot: 'Voltri', url: 'https://www.skylinewebcams.com/it/webcam/italia/liguria/genova/genova-voltri.html' },
     { name: 'Arenzano', has: ['webcam'], at: [44.4035, 8.6868], windy: 'https://www.windy.com/44.404/8.687/wind?arome,44.334,8.687,11,p:kitespots', windguru: false, url: 'https://arenzano.panomax.com' },
     { name: 'Varazze', has: ['webcam'], spot: 'Varazze', url: 'https://varazze.panomax.com' },
+    { name: 'Celle Ligure', has: ['webcam'], at: [44.3375, 8.5427], windy: 'https://www.windy.com/44.337/8.543/wind?arome,44.267,8.543,11,p:kitespots', windguru: false, url: 'https://www.ti-at.it/upload/panoramica000M.jpg' },
     { name: 'Albissola', has: ['webcam'], at: [44.3267, 8.5032], windy: 'https://www.windy.com/44.327/8.503/wind?arome,44.257,8.503,11,p:kitespots', windguru: false, url: 'https://vedetta.org/webcam/italia/liguria/savona/albissola-marina/' }
 ];
 
@@ -25,6 +27,6 @@ const COAST = {
     land: [290, 40], // the coast faces south to south-east
     order: at => at[1], // from east to west
     cell: at => [Math.floor(at[0] * 4) / 4, Math.round(at[1] * 4) / 4],
-    surf: ['Recco', 'Bogliasco', 'Voltri', 'Arenzano', 'Varazze', 'Albissola'],
+    surf: ['Levanto', 'Recco', 'Bogliasco', 'Voltri', 'Arenzano', 'Varazze', 'Celle-Ligure', 'Albissola'],
     skip: {}
 };
