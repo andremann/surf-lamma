@@ -149,6 +149,8 @@ new Vue({
         hour: null, // the hour marked in the Compare table
         layer: 'wind10', // of the LaMMA tab, as is the time, which follows the marked hour
         time: null,
+        wind: false, // the moving wind on the map, see wind.js
+        block: mixBlock,
         alerts: [], // the good hours of the next week, see alerts.js
         filter: 'all',
         filters: [{ id: 'all', label: 'All' }, { id: 'webcam', label: 'Webcam' }, { id: 'station', label: 'Wind station' }]
@@ -167,6 +169,8 @@ new Vue({
         tab() {
             return !this.place || this.tabs.includes(this.chosen) ? this.chosen : this.tabs[0];
         },
+        // Whether the mix is in view, in the Compare table
+        mixed() { return Boolean(this.place) && this.tab === 'Compare' && this.block.shown; },
         address() { return this.link(this.id); },
         widget() {
             return this.place.widgets.find(widget => widget.label === this.tab);
@@ -176,6 +180,10 @@ new Vue({
         visible() { this.draw(); },
         alerts() { this.draw(); },
         tab() { this.load(); },
+        wind(on) {
+            this.windButton.classList.toggle('on', on);
+            this.windButton.setAttribute('aria-pressed', String(on));
+        },
         // Without a new entry in the history: Back goes to the place before
         address(address) {
             if (this.place && location.hash !== address) history.replaceState(null, '', address);
@@ -221,8 +229,8 @@ new Vue({
         },
         open(id) { location.hash = id ? this.link(id) : ''; },
         center() { this.map.setView(this.place.at, Math.max(this.map.getZoom(), 12)); },
-        // Under the zoom buttons
-        addHome() {
+        // Under the zoom buttons: home, and the wind
+        addButtons() {
             const home = PLACES.find(place => place.id === COAST.home);
             const control = L.control({ position: 'topleft' });
             control.onAdd = () => {
@@ -239,6 +247,17 @@ new Vue({
                     // Already open, but the map may have been moved
                     if (this.id === COAST.home) this.center();
                     else this.open(COAST.home);
+                });
+                const wind = this.windButton = L.DomUtil.create('a', 'wind', bar);
+                wind.href = '#';
+                wind.title = 'Wind on the map';
+                wind.setAttribute('role', 'button');
+                wind.setAttribute('aria-label', wind.title);
+                wind.setAttribute('aria-pressed', 'false');
+                wind.innerHTML = '<i class="bi bi-wind" aria-hidden="true"></i>';
+                L.DomEvent.on(wind, 'click', event => {
+                    L.DomEvent.preventDefault(event);
+                    this.wind = !this.wind;
                 });
                 return bar;
             };
@@ -292,7 +311,8 @@ new Vue({
             this.map.getContainer().classList.toggle('far', this.map.getZoom() < 11);
         });
         this.map.fitBounds(this.bounds);
-        this.addHome();
+        this.addButtons();
+        this.$refs.wind.attach(this.map);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

@@ -59,6 +59,7 @@
     </nav>
     <main id="spot-map" v-bind:class="{'place-open': place}">
         <div id="map" role="region" aria-label="Map of the spots"></div>
+        <wind-map ref="wind" v-bind:on="wind" v-bind:mark="place ? hour : null" v-bind:mixed="mixed"></wind-map>
         <coming-up v-on:change="alerts = $event"></coming-up>
         <section class="place-panel" ref="panel" aria-label="Spot details">
             <template v-if="!place">
@@ -125,6 +126,7 @@
     <script src="./js/compare.js"></script>
     <script src="./js/lamma.js"></script>
     <script src="./js/alerts.js"></script>
+    <script src="./js/wind.js"></script>
     <script src="./js/map.js"></script>
 </body>
 

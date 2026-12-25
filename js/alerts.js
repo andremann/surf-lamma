@@ -39,6 +39,45 @@ function alertData(host, path, positions, from, extra) {
     }).then(data => [].concat(data).map(one => one.hourly));
 }
 
+// Every place counts towards the limits of Open-Meteo, so what came is kept for an hour
+// for who else needs it, and for the next visits in the cache of the browser: it is too
+// big for localStorage. `key` is all that the data depend on, besides the coast and the
+// models. Not after midnight, as the forecasts start from the day they are asked for.
+// Gives the answer and when it was asked for.
+const DATA_KEPT = HOUR;
+const dataKept = {};
+function keptData(name, key, ask) {
+    const id = JSON.stringify([name, key, italianHour().slice(0, 10), MODELS.map(model => model.wind)]);
+    const fresh = data => data && Date.now() - data.asked < DATA_KEPT;
+    const old = dataKept[id];
+    if (old && (!old.asked || fresh(old))) return old.data;
+    const store = 'surf-lamma-' + COAST.id + '-' + name;
+    const address = './kept/' + encodeURIComponent(id);
+    const inCache = typeof caches === 'undefined' ? Promise.resolve(null)
+        : caches.open(store).then(cache => cache.match(address)).then(found => found && found.json()).catch(() => null);
+    const entry = dataKept[id] = {};
+    entry.data = inCache.then(data => fresh(data) ? data : ask().then(answer => {
+        const data = { asked: Date.now(), answer: answer };
+        if (typeof caches !== 'undefined') {
+            // Instead of the one before
+            const text = JSON.stringify(data);
+            caches.delete(store).then(() => caches.open(store)).then(cache => cache.put(address, new Response(text))).catch(() => { /* no room: ask again */ });
+        }
+        return data;
+    })).then(data => {
+        entry.asked = data.asked;
+        return data;
+    });
+    entry.data.catch(() => { delete dataKept[id]; });
+    return entry.data;
+}
+
+// The wind at all the places, for the alerts and for the map, see wind.js
+function placesWind() {
+    const positions = PLACES.map(place => place.at);
+    return keptData('places', [positions, ALERT_DAYS, ALERT_FIELDS.wind], () => alertData('api', 'forecast', positions, 'wind', { wind_speed_unit: 'kn' }));
+}
+
 // The sessions of a place: runs of good hours, each with a link to the table
 function placeAlerts(place, wind, waves) {
     joinWaves(wind, waves);
@@ -151,7 +190,7 @@ function loadAlerts(progress) {
     const count = data => { progress(++come / 3); return data; };
     progress(0);
     return Promise.all([
-        alertData('api', 'forecast', PLACES.map(place => place.at), 'wind', { wind_speed_unit: 'kn' }).then(count),
+        placesWind().then(({ answer }) => answer).then(count),
         // Wind is still worth showing without waves
         alertData('marine-api', 'marine', PLACES.map(place => place.at), 'waves').catch(() => null).then(count)
     ]).then(([wind, waves]) => {

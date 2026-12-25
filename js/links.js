@@ -68,6 +68,8 @@ const COAST = {
     order: at => at[0] - at[1] / 2, // down the coast, which runs south-east: by latitude alone Salivoli would come after Perelli and Carbonifera
     // The cell of the grid of the ECMWF runs, of a quarter of a degree, on the side of the sea
     cell: at => [Math.round(at[0] * 4) / 4, Math.floor(at[1] * 4) / 4],
+    // Where the wind on the map is asked for, see wind.js: a point about every 16 km
+    grid: { south: 42.3, north: 44.1, west: 9.3, east: 11.7, rows: 13, cols: 13 },
     // The known surf spots: only these have alerts for surf
     surf: ['Marina-di-Pisa', 'Tirrenia', '3P', 'Antignano', 'Maroccone', 'Quercianella', 'Quercetano', 'Rosignano', 'Lillatro', 'Sanvi', 'Baratti'],
     // Places without alerts: never, or not on a day when the place given here has one

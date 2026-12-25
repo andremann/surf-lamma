@@ -27,6 +27,7 @@ const COAST = {
     land: [290, 40], // the coast faces south to south-east
     order: at => at[1], // from east to west
     cell: at => [Math.floor(at[0] * 4) / 4, Math.round(at[1] * 4) / 4],
+    grid: { south: 43.7, north: 44.8, west: 7.9, east: 10.1, rows: 9, cols: 13 },
     surf: ['Levanto', 'Recco', 'Bogliasco', 'Voltri', 'Arenzano', 'Varazze', 'Celle-Ligure', 'Albissola'],
     skip: {}
 };
