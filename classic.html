@@ -40,6 +40,7 @@
         <div class="container-fluid" id="site-menu">
             <a class="navbar-brand" href="./"><img src="./surf.ico" alt="" width="32" height="32">Surf LaMMA</a>
             <ul class="navbar-nav align-items-center">
+                <li class="nav-item d-none d-sm-block"><a class="tomorrow" href="./domani.html" lang="it" title="The best spot for tomorrow's wind, in Italian">Ma domani<b>?!</b></a></li>
                 <li class="nav-item"><a class="nav-link nav-button" href="./">Interactive map</a></li>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" id="menuLive" role="button"
@@ -82,6 +83,8 @@
         </section>
 
         <section class="spots" aria-label="Spots">
+            <!-- On phones the bar at the top has no room for it -->
+            <p class="d-flex d-sm-none"><a class="tomorrow" href="./domani.html" lang="it" title="The best spot for tomorrow's wind, in Italian">Ma domani<b>?!</b></a></p>
             <spot-forecasts ref="spots" v-bind:mark="mark" v-on:update:mark="follow" v-on:change="changed"></spot-forecasts>
         </section>
 

@@ -55,6 +55,8 @@ h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform:
 section { position: relative; max-width: 68rem; margin: -3.5rem auto 0; padding: 0 clamp(1rem, 4vw, 3rem) 2.5rem; color: #fff; }
 section > h2 { margin: 2rem 0 .75rem; font-size: 1.3rem; }
 section > .where { padding-bottom: 1rem; font-size: 1.15rem; }
+.back a { display: inline-block; margin-top: 1.75rem; padding: .55rem 1.1rem; border-radius: 2rem; background: var(--sand); color: var(--ink); font-weight: 700; text-decoration: none; }
+.back a:hover { background: #fff; }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; color: var(--ink); }
 .cards article { padding: 1.1rem 1.25rem; border-radius: 1.25rem; background: #fff; }
 .cards .wind { background: var(--sand); }

@@ -59,7 +59,7 @@
     </nav>
     <main id="spot-map" v-bind:class="{'place-open': place}">
         <div id="map" role="region" aria-label="Map of the spots"></div>
-        <coming-up v-on:change="alerts = $event"></coming-up>
+        <coming-up v-on:change="alerts = $event"><a class="tomorrow" href="./domani.html" lang="it" title="The best spot for tomorrow's wind, in Italian">Ma domani<b>?!</b></a></coming-up>
         <section class="place-panel" ref="panel" aria-label="Spot details">
             <template v-if="!place">
                 <p class="spot-note">Pick a spot for its webcams, wind stations and forecasts.</p>
@@ -92,7 +92,10 @@
                 </ul>
                 <div class="spot-bar">
                     <div class="widget-switch" role="group" aria-label="Forecast source">
-                        <button v-for="t in tabs" v-bind:key="t" type="button" v-bind:aria-pressed="String(tab === t)" v-on:click="chosen = t">{{ t }}</button>
+                        <template v-for="t in tabs">
+                            <button v-bind:key="t" type="button" v-bind:aria-pressed="String(tab === t)" v-on:click="chosen = t">{{ t }}</button>
+                            <mix-toggle v-if="t === 'Compare' && tab === t" key="mix"></mix-toggle>
+                        </template>
                     </div>
                     <compare-help v-if="tab === 'Compare'"></compare-help>
                 </div>

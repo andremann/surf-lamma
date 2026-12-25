@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5c451">
-    <!-- Not linked from the other pages, and not for search engines -->
+    <!-- Not for search engines -->
     <meta name="robots" content="noindex, nofollow">
     <title>Ma domani?!</title>
     <meta property="og:title" content="Ma domani?!">
@@ -119,9 +119,10 @@
                 </ul>
             </template>
 
+            <p class="back"><a href="./"><i class="bi bi-map" aria-hidden="true"></i> Tutti gli spot sulla mappa</a></p>
             <footer>
                 <p><i class="bi bi-people-fill" aria-hidden="true"></i> {{ best.agree === 1 ? '1 modello' : (best.agree || 'Zero') + ' modelli' }} su {{ best.models }} {{ best.agree === 1 ? 'vede' : 'vedono' }} almeno {{ enough }} nodi in quelle ore.
-                    I numeri sono la media dei modelli. <a v-bind:href="best.link">Guarda la tabella</a>.</p>
+                    I numeri sono un mix dei modelli: quelli più dettagliati contano di più. <a v-bind:href="best.link">Guarda la tabella</a>.</p>
                 <p>È una previsione: prima di entrare in acqua guarda il mare. Dati di <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
             </footer>
         </section>

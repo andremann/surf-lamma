@@ -231,6 +231,7 @@ Vue.component('coming-up', {
             <button type="button" class="opener" v-on:click="show"><i class="bi bi-bell-fill" aria-hidden="true"></i> Coming up
                 <span v-if="status === 'ready'" class="count">{{ groups.length }}</span>
                 <span v-else-if="status === 'loading' && progress !== null" class="count loading">{{ Math.round(progress * 100) }}%</span></button>
+            <slot></slot>
             <!-- A click on the dialog itself is one outside its content -->
             <dialog ref="list" aria-label="Coming up" v-on:click.self="$refs.list.close()">
                 <div>

@@ -13,6 +13,25 @@ const MODELS = [
     { label: 'ECMWF', grid: '9 km', wind: 'ecmwf_ifs', waves: 'ecmwf_wam', wavesLabel: 'ECMWF WAM', wavesGrid: '9 km' } // no swell data
 ];
 
+// The first block of the table: all the models blended, like the WG forecast of
+// Windguru. Each has a weight, higher for the finer ones, that falls steadily from
+// now to where the model ends. So the detailed models lead at first, and none leaves
+// a step when it stops. The weights are a judgement, not measured on past forecasts.
+// It is not in MODELS: alerts and trust need forecasts that are independent.
+const MIX = { label: 'Mix', grid: 'of all models', wind: 'mix', waves: 'mix', wavesLabel: 'mix', wavesGrid: 'of all models' };
+const MIX_WEIGHTS = {
+    wind: { meteofrance_arome_france_hd: 4, italia_meteo_arpae_icon_2i: 3, icon_eu: 2, ecmwf_ifs: 1 },
+    waves: { ewam: 4, meteofrance_wave: 3, ecmwf_wam: 3, ncep_gfswave016: 1, gwam: 1 }
+};
+// Whether its block is in the table, for all the spots. Kept for the next visit.
+const MIX_KEPT = 'surf-lamma-mix';
+const mixBlock = Vue.observable({ shown: true });
+try { mixBlock.shown = localStorage.getItem(MIX_KEPT) !== 'off'; } catch (error) { /* no storage */ }
+
+function isMix(mark) {
+    return Boolean(mark) && mark.startsWith(MIX.label + '@');
+}
+
 // Colour scales: [value, red, green, blue], blended in between
 const WIND_SCALE = [[3, 255, 255, 255], [8, 150, 240, 240], [13, 100, 230, 120], [18, 240, 235, 90], [24, 255, 170, 70], [31, 255, 110, 100], [42, 235, 120, 235]];
 // Up to 0.4 m and 6 s there is little to surf: no colour
@@ -155,6 +174,60 @@ function joinWaves(wind, waves) {
     });
 }
 
+// When each model of the mix ends, by name
+function lastTimes(source, from) {
+    const main = from === 'wind' ? 'wind_speed_10m_' : 'wave_height_';
+    return Object.fromEntries(Object.keys(MIX_WEIGHTS[from]).map(name => [name, lastTime(source.time, source[main + name])]));
+}
+
+// The current hour in Italy, like the times of Open-Meteo
+function italianHour() {
+    return new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Rome' }).replace(' ', 'T').slice(0, 13) + ':00';
+}
+
+// Adds the blend of the models to a source, `from` wind or waves. `now` is an Italian
+// time. Returns the weights of the models at each hour, as parts of 1. `last` has the
+// last time of each model, see lastTimes, if the source stops before them.
+function addMix(source, from, now, last, extra) {
+    const present = value => value !== null && value !== undefined;
+    const main = from === 'wind' ? 'wind_speed_10m' : 'wave_height';
+    const times = source.time.map(time => Date.parse(time + 'Z'));
+    const start = Date.parse(now + 'Z');
+    // Some wave models have only zeros where they see land
+    const names = Object.keys(MIX_WEIGHTS[from]).filter(name => (source[main + '_' + name] || []).some(value => value > 0));
+    const ends = last || lastTimes(source, from);
+    const weigh = (name, values) => {
+        const end = Date.parse(ends[name] + 'Z') + HOUR;
+        return times.map((time, i) => present(values[i]) ? MIX_WEIGHTS[from][name] * Math.min(1, (end - time) / (end - start)) : 0);
+    };
+    const blend = (field, size) => {
+        const parts = names.filter(name => source[field + '_' + name]).map(name => {
+            const values = source[field + '_' + name];
+            const sizes = size && source[size + '_' + name];
+            // Periods and directions count as much as their waves or wind are strong
+            const weights = weigh(name, values).map((weight, i) => size ? weight * (sizes && sizes[i] || 0) : weight);
+            return { values: values, weights: weights };
+        });
+        return times.map((time, i) => {
+            const total = part => parts.reduce((sum, { values, weights }) => sum + (weights[i] > 0 ? weights[i] * part(values[i]) : 0), 0);
+            const weight = total(() => 1);
+            if (!weight) return null;
+            if (!field.includes('direction')) return total(value => value) / weight;
+            // 350 and 10 degrees make 0, not 180
+            const turn = Math.PI / 180;
+            return (Math.atan2(total(value => Math.sin(value * turn)), total(value => Math.cos(value * turn))) / turn + 360) % 360;
+        });
+    };
+    PARAMETERS.filter(parameter => parameter.from === from).concat(extra || []).forEach(({ field, needs }) => {
+        source[field + '_mix'] = blend(field, needs || (field === 'wind_direction_10m' && main));
+    });
+    const weights = names.map(name => ({ name: name, weights: weigh(name, source[main + '_' + name]) }));
+    return times.map((time, i) => {
+        const all = weights.reduce((sum, one) => sum + one.weights[i], 0);
+        return weights.filter(one => one.weights[i] > 0).map(one => ({ name: one.name, part: one.weights[i] / all }));
+    });
+}
+
 function openMeteo(host, path, at, from, extra) {
     const fields = PARAMETERS.filter(parameter => parameter.from === from).map(parameter => parameter.field);
     const query = new URLSearchParams(Object.assign({
@@ -197,10 +270,12 @@ function compareData(at) {
 }
 
 function compareTable([wind, waves], at) {
-    const now = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Rome' });
+    const now = italianHour();
     const current = now.slice(0, 10) + 'T' + String(Math.floor(now.slice(11, 13) / COMPARE_STEP) * COMPARE_STEP).padStart(2, '0');
     const start = wind.time[Math.max(0, wind.time.indexOf(current + ':00') - COMPARE_PAST)];
     joinWaves(wind, waves);
+    const shares = addMix(wind, 'wind', now);
+    if (waves) addMix(waves, 'waves', now);
     const sources = { wind: wind, waves: waves };
     // The last hour with a value in any model
     const end = [wind, waves].filter(Boolean).reduce((last, source) => Object.keys(source).filter(key => key !== 'time').reduce((latest, key) => {
@@ -223,7 +298,7 @@ function compareTable([wind, waves], at) {
     // Where each hour of the table is in each source
     const places = {};
     Object.keys(sources).forEach(from => { if (sources[from]) places[from] = times.map(time => sources[from].time.indexOf(time)); });
-    const groups = MODELS.map(model => {
+    const groups = [MIX].concat(MODELS).map(model => {
         const rows = PARAMETERS.map(parameter => {
             const source = model[parameter.from] && sources[parameter.from];
             const values = source && source[parameter.field + '_' + dataName(model, parameter.from)];
@@ -284,10 +359,26 @@ function compareTable([wind, waves], at) {
         const windRows = ['wind_speed_10m', 'wind_gusts_10m', 'wind_direction_10m'];
         box('windsurfing', solid, windRows);
         box('windsurfing gusty', gusty, windRows);
-        return { model: model, rows: rows, tips: tips };
+        // How much each wind model counts in the mix
+        const mixed = model === MIX && places.wind.map(index => 'Wind: ' + shares[index].map(({ name, part }) => MODELS.find(one => one.wind === name).label + ' ' + Math.round(part * 100) + '%').join(', '));
+        return { model: model, rows: rows, tips: tips, titles: mixed ? tips.map((tip, i) => (tip ? tip + '. ' : '') + mixed[i]) : tips };
     }).filter(group => group.rows.length);
     return Object.freeze({ hours: hours, days: days, groups: groups });
 }
+
+// Next to the Compare tab: shows or hides the mix
+Vue.component('mix-toggle', {
+    data: () => ({ block: mixBlock }),
+    template: `
+        <button type="button" class="mix-toggle" role="switch" v-bind:aria-checked="String(block.shown)" title="All the models blended, as the first block of the table"
+            v-on:click="toggle"><i class="bi" v-bind:class="block.shown ? 'bi-toggle-on' : 'bi-toggle-off'" aria-hidden="true"></i> Mix</button>`,
+    methods: {
+        toggle() {
+            this.block.shown = !this.block.shown;
+            try { localStorage.setItem(MIX_KEPT, this.block.shown ? 'on' : 'off'); } catch (error) { /* no storage */ }
+        }
+    }
+});
 
 // The link next to the tabs that opens the explanation of the table
 Vue.component('compare-help', {
@@ -319,7 +410,8 @@ Vue.component('compare-help', {
                     </ul>
                     <h3>The models</h3>
                     <ul>
-                        <li>The most detailed one comes first.</li>
+                        <li>Mix blends all of them. The detailed models count more at first, and each fades out towards its end. After about five days its wind is ECMWF alone. The switch next to Compare hides it.</li>
+                        <li>The others follow, the most detailed first.</li>
                         <li>Under the name is when its latest forecast came out, in Italian time. Waves have updates of their own.</li>
                         <li>Each stops at a different point: AROME-HD after about two days, ECMWF after two weeks, when it is only a rough idea.</li>
                         <li>ICON-2I has no waves, and ECMWF no separate swell.</li>
@@ -332,7 +424,7 @@ Vue.component('compare-help', {
 // An hour of a model in the table, as it is in the address: ECMWF@2026-12-28T08Z
 function readMark(text) {
     const [model, hour] = (text || '').split('@');
-    return MODELS.some(known => known.label === model) && readHour(hour) ? text : null;
+    return [MIX].concat(MODELS).some(known => known.label === model) && readHour(hour) ? text : null;
 }
 
 // The moment of a marked hour, or null
@@ -343,7 +435,7 @@ function markTime(mark) {
 // `mark` is the hour marked with a click, see readMark, or null
 Vue.component('model-compare', {
     props: ['at', 'mark'],
-    data: () => ({ status: 'loading', table: null, waves: true, now: null, updates: {} }), // loading | ready | error
+    data: () => ({ status: 'loading', table: null, waves: true, now: null, updates: {}, block: mixBlock }), // loading | ready | error
     template: `
         <div class="compare">
             <div v-if="status !== 'ready'" class="widget-status" role="status">
@@ -355,7 +447,7 @@ Vue.component('model-compare', {
                 <div class="compare-scroll" tabindex="0" role="region" aria-label="Forecast by model"
                     v-on:keydown.left.stop v-on:keydown.right.stop>
                     <table ref="table" v-on:click="click">
-                        <tbody v-for="group in table.groups" v-bind:key="group.model.label">
+                        <tbody v-for="group in groups" v-bind:key="group.model.label">
                             <tr class="days">
                                 <th scope="rowgroup">{{ group.model.label }}<small class="long"> {{ group.model.grid }}</small></th>
                                 <th v-for="day in table.days" v-bind:key="day.name" v-bind:colspan="day.span" scope="colgroup"><span>{{ day.span > 2 ? day.name : day.name.slice(0, 3) }}</span></th>
@@ -363,7 +455,7 @@ Vue.component('model-compare', {
                             <tr class="hours">
                                 <th><span v-if="updates[group.model.label]" v-bind:title="'Last update, in Italian time: forecast of ' + updates[group.model.label].run + ' UTC'"><span class="long">Updated </span>{{ updates[group.model.label].time }}</span></th>
                                 <td v-for="(hour, i) in table.hours" v-bind:key="i" v-bind:class="{first: hour.first, night: hour.night}"
-                                    v-bind:title="group.tips[i]" v-bind:aria-label="group.tips[i] ? hour.label + ', ' + group.tips[i] : null">{{ hour.label }}</td>
+                                    v-bind:title="group.titles[i]" v-bind:aria-label="group.tips[i] ? hour.label + ', ' + group.tips[i] : null">{{ hour.label }}</td>
                             </tr>
                             <template v-for="row in group.rows">
                                 <tr v-if="row.source" class="source" v-bind:key="row.source">
@@ -386,11 +478,18 @@ Vue.component('model-compare', {
                 <p class="spot-note">Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
             </template>
         </div>`,
+    computed: {
+        groups() { return this.table.groups.filter(group => group.model !== MIX || this.block.shown); }
+    },
     watch: {
         mark(mark) {
             if (this.status !== 'ready') return;
             if (mark === this.clicked) this.paint();
             else this.reveal();
+        },
+        // Without the mix, an hour marked in it goes too
+        'block.shown'(shown) {
+            if (!shown && isMix(this.mark)) this.$emit('update:mark', null);
         }
     },
     methods: {
@@ -399,7 +498,7 @@ Vue.component('model-compare', {
             const row = cell && cell.parentNode;
             const hour = cell && !row.matches('.source') && cell.colSpan === 1 && this.table.hours[cell.cellIndex - 1];
             if (!hour) return;
-            const group = this.table.groups[[...this.$refs.table.tBodies].indexOf(row.parentNode)];
+            const group = this.groups[[...this.$refs.table.tBodies].indexOf(row.parentNode)];
             const mark = group.model.label + '@' + hour.utc;
             // A second click takes the mark away
             this.clicked = mark === this.mark ? null : mark;
@@ -411,7 +510,7 @@ Vue.component('model-compare', {
             const before = this.$refs.table.querySelector('.marked');
             if (before) before.classList.remove('marked');
             const [model, utc] = (this.mark || '').split('@');
-            const body = this.$refs.table.tBodies[this.table.groups.findIndex(group => group.model.label === model)];
+            const body = this.$refs.table.tBodies[this.groups.findIndex(group => group.model.label === model)];
             const column = this.table.hours.findIndex(hour => hour.utc === utc) + 1;
             if (!body || !column) return null;
             const cell = body.querySelector('.hours').cells[column];
@@ -430,6 +529,12 @@ Vue.component('model-compare', {
         // Scrolls to the marked hour
         reveal() {
             if (!this.$refs.table) return;
+            // A link to an hour of the mix shows it, whatever was chosen before
+            if (isMix(this.mark) && !this.block.shown) {
+                this.block.shown = true;
+                this.$nextTick(() => this.reveal());
+                return;
+            }
             // In the classic view the spot may still be opening
             const opening = this.mark && this.$el.closest('.collapsing');
             if (opening) {

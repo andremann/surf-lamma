@@ -1,5 +1,5 @@
 // The hidden page domani.html: where to go tomorrow for the wind, in Italian.
-// For every place and hour it takes the mean of the models in compare.js, and the
+// For every place and hour it takes the mix of the models in compare.js, and the
 // best run of daylight hours wins.
 
 // The places of the map, see PLACES in map.js, without those that the alerts
@@ -44,28 +44,25 @@ function skyOf(clouds, rain) {
     return { mood: 'sunny', icon: 'bi-sun-fill', name: 'Sereno' };
 }
 
-// The daylight hours of a day at a place, each with the mean of the models
+// The daylight hours of a day at a place, each with the mix of the models
 function dayHours(place, wind, waves, date) {
-    const all = (source, field, names, i) => names.map(name => (source[field + '_' + name] || [])[i]);
     const winds = MODELS.map(model => model.wind);
-    const seas = MODELS.map(model => model.waves).concat(ALERT_WAVES);
     return wind.time.map((time, i) => {
         if (time.slice(0, 10) !== date || isNight(fromItalian(time), place.at)) return null;
-        const average = field => mean(all(wind, field, winds, i).filter(known));
-        const speeds = all(wind, 'wind_speed_10m', winds, i);
-        const blows = speeds.map((speed, m) => ({ wind: speed, direction: wind['wind_direction_10m_' + winds[m]] && wind['wind_direction_10m_' + winds[m]][i] })).filter(one => known(one.wind) && known(one.direction));
-        if (!blows.length) return null;
-        // Some wave models have only zeros where they see land
+        const mixed = field => wind[field + '_mix'][i];
+        const speeds = winds.map(name => (wind['wind_speed_10m_' + name] || [])[i]);
+        if (!known(mixed('wind_speed_10m')) || !known(mixed('wind_direction_10m'))) return null;
         const at = waves ? waves.time.indexOf(time) : -1;
-        const sea = at < 0 ? [] : seas.map(name => ['wave_height_', 'wave_period_'].map(field => (waves[field + name] || [])[at])).filter(([height, period]) => height > 0 && known(period));
+        const sea = field => at < 0 ? null : waves[field + '_mix'][at];
         const hour = {
-            time: time, speeds: speeds, wind: average('wind_speed_10m'), gusts: average('wind_gusts_10m'), direction: meanWind(blows).degrees,
-            air: average('temperature_2m'), clouds: average('cloud_cover'), rain: average('precipitation') || 0,
-            height: mean(sea.map(one => one[0])), period: mean(sea.map(one => one[1]))
+            time: time, speeds: speeds, wind: mixed('wind_speed_10m'), gusts: mixed('wind_gusts_10m'), direction: mixed('wind_direction_10m'),
+            air: mixed('temperature_2m'), clouds: mixed('cloud_cover'), rain: mixed('precipitation') || 0,
+            height: sea('wave_height'), period: sea('wave_period')
         };
         const [from, to] = LANDS[place.id] || COAST.land;
         hour.fromLand = from < to ? hour.direction >= from && hour.direction <= to : hour.direction >= from || hour.direction <= to;
-        const sure = blows.filter(one => Math.round(one.wind) >= WINDY.wind).length / blows.length;
+        const blows = speeds.filter(known);
+        const sure = blows.filter(speed => Math.round(speed) >= WINDY.wind).length / blows.length;
         // Less for uncertain, gusty, offshore or wet hours
         hour.value = windValue(hour.wind) * (.5 + .5 * sure)
             * Math.min(1, Math.max(.6, 1.6 - .4 * hour.gusts / Math.max(1, hour.wind)))
@@ -125,7 +122,7 @@ function advice(place, hours) {
             gusts >= 30 && 'Raffiche forti: solo per esperti.',
             height > 2.5 && 'Mare grosso: solo per esperti.'
         ].filter(Boolean),
-        link: './#' + place.id + '/ECMWF@' + hourText(fromItalian(inside[0].time))
+        link: './#' + place.id + '/Mix@' + hourText(fromItalian(inside[0].time))
     };
 }
 
@@ -185,8 +182,15 @@ new Vue({
                     wind_speed_unit: 'kn', forecast_days: days + 1,
                     hourly: ALERT_FIELDS.wind.concat('temperature_2m', 'cloud_cover', 'precipitation')
                 }),
-                alertData('marine-api', 'marine', positions, 'waves', { forecast_days: days + 1 }).catch(() => null)
-            ]).then(([wind, waves]) => {
+                alertData('marine-api', 'marine', positions, 'waves', { forecast_days: days + 1 }).catch(() => null),
+                // Where each model ends, for its weight in the mix: the same for all the places
+                alertData('api', 'forecast', [HOME.at], 'wind', { hourly: 'wind_speed_10m', forecast_days: COMPARE_DAYS }),
+                alertData('marine-api', 'marine', [HOME.at], 'waves', { hourly: 'wave_height', forecast_days: COMPARE_DAYS }).catch(() => null)
+            ]).then(([wind, waves, [allWind], allWaves]) => {
+                const now = italianHour();
+                wind.forEach(one => addMix(one, 'wind', now, lastTimes(allWind, 'wind'), [{ field: 'cloud_cover' }]));
+                if (!allWaves) waves = null;
+                if (waves) waves.forEach(one => addMix(one, 'waves', now, lastTimes(allWaves[0], 'waves')));
                 const ranked = PLACES_TOMORROW.map((place, i) => advice(place, dayHours(place, wind[i], waves && waves[i], this.date))).filter(Boolean);
                 if (!ranked.length) throw new Error('No data');
                 ranked.sort((a, b) => b.value - a.value);

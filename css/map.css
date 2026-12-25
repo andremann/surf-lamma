@@ -68,7 +68,8 @@
 
 /* The button next to the zoom buttons, as the map always starts there */
 #spot-map { position: relative; }
-.coming-up { position: absolute; z-index: 1; top: 10px; left: 54px; }
+.coming-up { position: absolute; z-index: 1; top: 10px; left: 54px; display: flex; flex-wrap: wrap; gap: .4rem; }
+.coming-up .tomorrow { border: 2px solid rgba(18, 48, 63, .3); background-clip: padding-box; }
 .coming-up .opener { display: flex; align-items: center; gap: .4rem; min-height: 2.15rem; padding: 0 .7rem; border: 2px solid rgba(18, 48, 63, .3); border-radius: 2rem; background: #fff; background-clip: padding-box; color: var(--ink); font-size: .9rem; font-weight: 700; white-space: nowrap; }
 .coming-up .opener:hover { background-color: var(--water); }
 .coming-up .count { min-width: 1.4rem; padding: 0 .35rem; border-radius: 1rem; background: var(--mark); color: #fff; font-size: .8rem; line-height: 1.4rem; text-align: center; }

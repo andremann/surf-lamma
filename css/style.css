@@ -51,6 +51,10 @@ a:hover { color: var(--mark); }
   #menuLive, .navbar .navbar-nav .nav-button { padding-inline: .35rem; }
 }
 #menuLive:hover, #menuLive.show { background: #fff; color: var(--ink); }
+/* The link to domani.html, with the look of its title */
+.tomorrow { display: flex; align-items: center; min-height: 2.15rem; padding: 0 .8rem; border-radius: 2rem; background-color: var(--sand); color: var(--ink); font-size: .95rem; font-style: italic; font-weight: 900; letter-spacing: -.03em; text-decoration: none; white-space: nowrap; }
+.tomorrow:hover { background-color: #fff; color: var(--ink); }
+.tomorrow b { margin-left: .1em; color: var(--mark); font-weight: 900; transform: rotate(8deg); }
 .navbar :focus-visible { outline-color: var(--sand); }
 .dropdown-menu { max-height: 75vh; overflow-y: auto; border-color: var(--line); border-radius: .25rem; }
 .dropdown-item { padding-block: .4rem; color: var(--ink); }
@@ -180,6 +184,10 @@ a:hover { color: var(--mark); }
 }
 .widget-switch button:hover { color: var(--ink); }
 .widget-switch button[aria-pressed=true] { background: #fff; color: var(--sea); box-shadow: 0 1px 2px rgba(18, 48, 63, .25); }
+/* A switch, not a tab */
+.widget-switch .mix-toggle { display: inline-flex; align-items: center; gap: .3rem; }
+.mix-toggle .bi { font-size: 1.1rem; line-height: 1; }
+.mix-toggle[aria-checked=true] .bi { color: var(--sea); }
 .spot-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-bottom: .75rem; }
 .spot-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0; list-style: none; }
 .spot-links a { display: inline-block; padding-block: .6rem; }
@@ -250,6 +258,9 @@ footer p { margin: 0; }
 .compare .short { display: none; }
 @media (max-width: 575.98px) {
   /* Only the icon, which has a title */
+  /* Up to five tabs and the help in one line */
+  .spot-bar { column-gap: .25rem; }
+  .spot-bar .widget-switch button { padding-inline: .4rem; }
   .compare-help button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .compare-help button .bi { padding: .5rem; font-size: 1.2rem; }
   .compare .short { display: inline; }
