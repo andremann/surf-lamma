@@ -48,6 +48,8 @@ function aromeHd(spot) {
 }
 
 const SPOTS = [
+    // Those without `widgets` have only the Compare table, for the limit of Windguru
+    { id: 'Marina-di-Pisa', name: 'Marina di Pisa', at: [43.6570, 10.2800], widgets: [] },
     {
         id: '3P', name: 'Tre ponti', at: [43.5105, 10.3189],
         windy: 'https://www.windy.com/43.511/10.319/wind?arome,43.507,10.320,16,p:kitespots',
@@ -56,6 +58,9 @@ const SPOTS = [
             aromeHd(48999)
         ]
     },
+    { id: 'Antignano', name: 'Antignano – Il Sale', at: [43.4964, 10.3227], windy: 'https://www.windy.com/43.497/10.326/wind?arome,43.417,10.326,11,p:kitespots', widgets: [] },
+    // At the Miramare campsite
+    { id: 'Maroccone', name: 'Maroccone', at: [43.4817, 10.3301], windy: 'https://www.windy.com/43.482/10.330/wind?arome,43.412,10.330,11,p:kitespots', widgets: [] },
     {
         id: 'Quercianella', name: 'Quercianella', at: [43.4588, 10.3650],
         windy: 'https://www.windy.com/43.459/10.368/wind?arome,43.389,10.368,11,p:kitespots',

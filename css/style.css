@@ -180,8 +180,20 @@ a:hover { color: var(--mark); }
 }
 .widget-switch button:hover { color: var(--ink); }
 .widget-switch button[aria-pressed=true] { background: #fff; color: var(--sea); box-shadow: 0 1px 2px rgba(18, 48, 63, .25); }
-/* A switch, not a tab */
-.widget-switch .mix-toggle { display: inline-flex; align-items: center; gap: .3rem; }
+/* The switch for the mix is part of the Compare tab, not a tab of its own */
+.compare-tab { display: inline-flex; align-items: center; border-radius: .375rem; transition: background-color .25s, box-shadow .25s; }
+/* It slides out of the tab when Compare opens, and back in when it closes. Hidden,
+   it cannot be reached with the keyboard either. */
+.mix-slide { display: inline-grid; grid-template-columns: 0fr; visibility: hidden; opacity: 0; transition: grid-template-columns .25s ease, opacity .25s, visibility .25s; }
+.compare-tab.open .mix-slide { grid-template-columns: 1fr; visibility: visible; opacity: 1; }
+.mix-slide > * { min-width: 0; overflow: hidden; white-space: nowrap; }
+.compare-tab.open { background: #fff; box-shadow: 0 1px 2px rgba(18, 48, 63, .25); }
+.widget-switch .compare-tab.open button { background: none; box-shadow: none; }
+.widget-switch .mix-toggle { display: flex; align-items: center; gap: .3rem; padding: 0; font-weight: 500; }
+/* Not padding, which would keep the closed one open */
+.mix-toggle::before { content: ''; flex: none; height: 1rem; margin-right: .35rem; border-left: 1px solid var(--line); }
+.mix-toggle::after { content: ''; flex: none; width: .35rem; }
+.mix-toggle .bi { flex: none; }
 .mix-toggle .bi { font-size: 1.1rem; line-height: 1; }
 .mix-toggle[aria-checked=true] .bi { color: var(--sea); }
 .spot-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-bottom: .75rem; }
@@ -198,6 +210,9 @@ footer p { margin: 0; }
   *, *::before, *::after { transition: none !important; }
 }
 
+/* Taller than the tabs, to be easy to tap: without this they would move down when
+   it appears */
+.spot-bar .compare-help { margin-block: -.5rem; }
 .compare-help button:not(.btn-close) { display: flex; align-items: center; gap: .35rem; min-height: 2.25rem; padding: 0; border: 0; background: none; color: var(--sea); }
 .compare-help button:hover { color: var(--mark); }
 .compare-help button span { text-decoration: underline; text-underline-offset: .15em; }
@@ -256,7 +271,9 @@ footer p { margin: 0; }
   /* Only the icon, which has a title */
   /* Up to five tabs and the help in one line */
   .spot-bar { column-gap: .25rem; }
-  .spot-bar .widget-switch button { padding-inline: .4rem; }
+  .spot-bar .widget-switch button:not(.mix-toggle) { padding-inline: .4rem; }
+  .mix-toggle::before { margin-right: .1rem; }
+  .mix-toggle::after { width: .1rem; }
   .compare-help button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .compare-help button .bi { padding: .5rem; font-size: 1.2rem; }
   .compare .short { display: inline; }

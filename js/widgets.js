@@ -86,9 +86,11 @@ Vue.component('spot-forecasts', {
                     <div class="accordion-body">
                         <div class="spot-bar">
                             <div class="widget-switch" role="group" v-bind:aria-label="spot.name + ' forecast model'">
-                                <button type="button" v-bind:aria-pressed="String(selected[spot.id] === 'Compare')"
-                                    v-on:click="select(spot.id, 'Compare')">Compare</button>
-                                <mix-toggle v-if="selected[spot.id] === 'Compare'"></mix-toggle>
+                                <span class="compare-tab" v-bind:class="{open: selected[spot.id] === 'Compare'}">
+                                    <button type="button" v-bind:aria-pressed="String(selected[spot.id] === 'Compare')"
+                                        v-on:click="select(spot.id, 'Compare')">Compare</button>
+                                    <span class="mix-slide"><mix-toggle></mix-toggle></span>
+                                </span>
                                 <button v-for="widget in spot.widgets" v-bind:key="widget.uid" type="button"
                                     v-bind:aria-pressed="String(selected[spot.id] === widget.uid)"
                                     v-on:click="select(spot.id, widget.uid)">{{ widget.label }}</button>

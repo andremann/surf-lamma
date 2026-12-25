@@ -93,8 +93,11 @@
                 <div class="spot-bar">
                     <div class="widget-switch" role="group" aria-label="Forecast source">
                         <template v-for="t in tabs">
-                            <button v-bind:key="t" type="button" v-bind:aria-pressed="String(tab === t)" v-on:click="chosen = t">{{ t }}</button>
-                            <mix-toggle v-if="t === 'Compare' && tab === t" key="mix"></mix-toggle>
+                            <span v-if="t === 'Compare'" v-bind:key="t" class="compare-tab" v-bind:class="{open: tab === t}">
+                                <button type="button" v-bind:aria-pressed="String(tab === t)" v-on:click="chosen = t">{{ t }}</button>
+                                <span class="mix-slide"><mix-toggle></mix-toggle></span>
+                            </span>
+                            <button v-else v-bind:key="t" type="button" v-bind:aria-pressed="String(tab === t)" v-on:click="chosen = t">{{ t }}</button>
                         </template>
                     </div>
                     <compare-help v-if="tab === 'Compare'"></compare-help>

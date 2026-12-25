@@ -13,9 +13,9 @@ const LIVE_LINKS = [
     { name: 'Calambrone', has: ['station', 'webcam'], at: [43.5947, 10.2974], windguru: 48998, url: 'https://www.citysurf.it/it/meteo/centralina-meteo-calambrone/' },
     { name: 'Livorno', has: ['station', 'webcam'], spot: '3P', url: 'https://www.livornometeo.it' },
     { name: 'Tre ponti', has: ['station'], spot: '3P', url: 'https://app.weathercloud.net/d3336517576#wind' },
-    { name: 'Antignano', has: ['webcam'], at: [43.4964, 10.3227], windy: 'https://www.windy.com/43.497/10.326/wind?arome,43.417,10.326,11,p:kitespots', windguru: false, url: 'https://rtsp.me/embed/NtednNTh/' },
+    { name: 'Antignano', has: ['webcam'], spot: 'Antignano', url: 'https://rtsp.me/embed/NtednNTh/' },
     // { name: 'CV Antignano', has: ['webcam'], url: 'https://www.cvantignano.it/web/webcam-antignano-livorno.html' },
-    { name: 'Hotel Rex', has: ['webcam'], at: [43.4964, 10.3227], windguru: false, url: 'https://webcamlivornomare.it' },
+    { name: 'Hotel Rex', has: ['webcam'], spot: 'Antignano', url: 'https://webcamlivornomare.it' },
     { name: 'Calignaia', has: ['station', 'webcam'], at: [43.4651, 10.3483], windy: 'https://www.windy.com/43.475/10.352/wind?arome,43.405,10.352,11,p:kitespots', windguru: false, url: 'https://stazioni4.soluzionimeteo.it/livorno/indexDesktop.php' },
     { name: 'Quercianella', has: ['webcam'], spot: 'Quercianella', url: 'https://www.bagnipaolieri.it/web/webcam.html' },
     { name: 'Chioma', has: ['webcam'], at: [43.4482, 10.3789], windy: 'https://www.windy.com/43.447/10.384/wind?arome,43.377,10.384,11,p:kitespots', windguru: false, url: 'https://www.porticciolodelchioma.com/web/webcam/' },
@@ -69,8 +69,8 @@ const COAST = {
     // The cell of the grid of the ECMWF runs, of a quarter of a degree, on the side of the sea
     cell: at => [Math.round(at[0] * 4) / 4, Math.floor(at[1] * 4) / 4],
     // The known surf spots: only these have alerts for surf
-    surf: ['Tirrenia', '3P', 'Antignano', 'Quercetano', 'Rosignano', 'Lillatro', 'Sanvi', 'Baratti'],
+    surf: ['Marina-di-Pisa', 'Tirrenia', '3P', 'Antignano', 'Maroccone', 'Quercetano', 'Rosignano', 'Lillatro', 'Sanvi', 'Baratti'],
     // Places without alerts: never, or not on a day when the place given here has one
     // for the same sport
-    skip: { Calignaia: 'always', Antignano: '3P', Chioma: 'Quercianella' }
+    skip: { Calignaia: 'always', Antignano: '3P', Maroccone: '3P', Chioma: 'Quercianella' }
 };
