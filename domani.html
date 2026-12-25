@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="it">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5c451">
+    <!-- Not linked from the other pages, and not for search engines -->
+    <meta name="robots" content="noindex, nofollow">
+    <title>Ma domani?!</title>
+    <meta property="og:title" content="Ma domani?!">
+    <meta property="og:description" content="Dove andare col vento, domani, sulla costa toscana.">
+    <link rel="shortcut icon" type="image/png" href="./surf.ico" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="./css/domani.css">
+</head>
+
+<body>
+    <main id="domani" v-cloak v-bind:class="mood">
+        <header>
+            <!-- Sky, sea and wing foiler, drawn after the forecast -->
+            <svg class="scene" viewBox="0 0 1200 700" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+                <g v-if="mood !== 'rain'" class="sun">
+                    <g class="rays"><path v-for="n in 12" v-bind:key="n" d="M-9,-125 L9,-125 L0,-190 Z" v-bind:transform="'rotate(' + n * 30 + ')'" /></g>
+                    <circle r="100" />
+                </g>
+                <g v-if="mood !== 'sunny'" class="clouds">
+                    <path v-for="(cloud, i) in clouds" v-bind:key="i" v-bind:transform="cloud" d="M0,0 a45,45 0 0 1 12,-88 a70,70 0 0 1 130,-22 a55,55 0 0 1 78,42 a35,35 0 0 1 0,68 Z" />
+                </g>
+                <g v-if="mood === 'rain'" class="drops"><path v-for="n in 26" v-bind:key="n" v-bind:d="'M' + (n * 157 % 1200) + ',' + (n * 71 % 300 + 100) + ' l-8,30'" v-bind:style="{animationDelay: -n * .13 + 's'}" /></g>
+                <g class="gusts" v-bind:class="{left: toLeft}"><path v-for="n in streaks" v-bind:key="n" v-bind:d="'M0,' + (150 + n * 83 % 330) + ' h' + (90 + n * 47 % 160)" v-bind:style="{animationDuration: streakTime + 's', animationDelay: -n * .37 * streakTime + 's'}" /></g>
+                <path class="wave back" v-bind:d="wave(505, .7)" />
+                <!-- Sitting on the board without wind, or with too much.
+                     Turned the other way if the wind comes from the right -->
+                <g class="rider"><g v-bind:transform="toLeft ? 'translate(960 545) scale(-.76 .76)' : 'translate(900 545) scale(.76)'"><g class="bob">
+                    <template v-if="verdict.go">
+                    <path class="foil" d="M-10,-60 V50" />
+                    <path class="board" d="M-84,-66 Q-88,-82 -66,-82 L74,-86 Q104,-88 96,-78 Q70,-60 -62,-58 Q-80,-58 -84,-66 Z" />
+                    <path class="body" d="M-46,-88 L-50,-122 L-24,-146 M26,-90 L24,-126 L-24,-146 L-34,-204 M-34,-200 L16,-216 L38,-250 M-34,-200 L22,-236 L62,-272" />
+                    <circle class="head" cx="-38" cy="-234" r="15" />
+                    <path class="wing" d="M168,-176 Q176,-342 -62,-372 Q-34,-292 24,-256 Q84,-222 168,-176 Z" />
+                    <path class="panel" d="M118,-302 Q64,-352 -62,-372 Q-48,-330 -22,-298 Z" />
+                    <path class="strut" d="M118,-302 L24,-240" />
+                    <path class="edge" d="M168,-176 Q176,-342 -62,-372" />
+                    </template>
+                    <template v-else>
+                    <path class="wing" d="M96,6 Q120,-66 214,-58 Q276,-50 282,6 Z" />
+                    <path class="edge" d="M96,6 Q120,-66 214,-58 Q276,-50 282,6" />
+                    <path class="board" d="M-84,4 Q-88,-10 -66,-10 L74,-12 Q104,-14 96,-4 Q70,14 -62,14 Q-80,14 -84,4 Z" />
+                    <path class="body" d="M-12,-16 L-18,-70 M-10,-18 L32,-46 L56,-14 M-18,-62 L26,-42" />
+                    <circle class="head" cx="-18" cy="-96" r="15" />
+                    </template>
+                </g></g></g>
+                <path class="wave middle" v-bind:d="wave(560, 1)" />
+                <path class="wave front" v-bind:d="wave(620, 1.2)" />
+            </svg>
+            <div class="words">
+                <h1>Ma domani<b>?!</b></h1>
+                <p class="day">{{ day }}</p>
+                <div role="status">
+                    <p v-if="status === 'loading'" class="answer">Chiedo al vento…</p>
+                    <p v-else-if="status === 'error'" class="answer">Il vento non risponde. <button type="button" v-on:click="load()">Riprova</button></p>
+                    <template v-else>
+                        <p class="answer">{{ verdict.title }} <strong v-if="verdict.go">{{ best.name }}</strong></p>
+                        <p class="when"><template v-if="verdict.go"><i class="bi bi-clock-fill" aria-hidden="true"></i> dalle {{ best.from }} alle {{ best.to }}</template><template v-else>{{ verdict.text }}</template></p>
+                    </template>
+                </div>
+            </div>
+        </header>
+
+        <section v-if="status === 'ready'">
+            <p v-if="!verdict.go" class="where"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Il meglio che c'è: <strong>{{ best.name }}</strong>, dalle {{ best.from }} alle {{ best.to }}</p>
+            <div class="cards">
+                <article class="wind">
+                    <h2><i class="bi bi-wind" aria-hidden="true"></i> Vento</h2>
+                    <p class="big">{{ best.wind }} <small>nodi</small></p>
+                    <p><i class="bi bi-arrow-down turn" aria-hidden="true" v-bind:style="{transform: 'rotate(' + best.degrees + 'deg)'}"></i> <strong>{{ best.windName }}</strong> da {{ best.windFrom }}</p>
+                    <p>raffiche fino a {{ best.gusts }} nodi</p>
+                </article>
+                <article class="sea">
+                    <h2><i class="bi bi-water" aria-hidden="true"></i> Mare</h2>
+                    <template v-if="best.sea">
+                        <p class="big">{{ best.sea.height }} <small>m</small></p>
+                        <p><strong>{{ best.sea.name }}</strong></p>
+                        <p>un'onda ogni {{ best.sea.period }} secondi</p>
+                    </template>
+                    <p v-else>Onde non disponibili.</p>
+                </article>
+                <article class="sky">
+                    <h2><i class="bi" v-bind:class="best.sky.icon" aria-hidden="true"></i> Cielo</h2>
+                    <p class="big">{{ best.air }}<small>°C</small></p>
+                    <p><strong>{{ best.sky.name }}</strong></p>
+                    <p>{{ best.rain ? 'pioggia: ' + best.rain + ' mm' : 'niente pioggia' }}</p>
+                </article>
+            </div>
+
+            <ul v-if="best.warnings.length" class="warnings">
+                <li v-for="warning in best.warnings" v-bind:key="warning"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> {{ warning }}</li>
+            </ul>
+
+            <h2>Ora per ora: {{ best.name }}</h2>
+            <ol class="hours" tabindex="0" v-bind:aria-label="'Vento ora per ora a ' + best.name">
+                <li v-for="hour in best.hours" v-bind:key="hour.label" v-bind:class="{good: hour.inside}">
+                    <span>{{ hour.label }}</span>
+                    <i class="bi" v-bind:class="hour.sky.icon" role="img" v-bind:aria-label="hour.sky.name"></i>
+                    <i class="bi bi-arrow-down turn" role="img" v-bind:aria-label="'da ' + hour.from" v-bind:style="{transform: 'rotate(' + hour.degrees + 'deg)'}"></i>
+                    <strong>{{ hour.wind }}</strong>
+                    <div class="bar"><div v-bind:style="{height: Math.min(100, hour.wind * 3) + '%'}"></div></div>
+                </li>
+            </ol>
+
+            <template v-if="others.length">
+                <h2>Oppure</h2>
+                <ul class="others">
+                    <li v-for="other in others" v-bind:key="other.id"><a v-bind:href="other.link"><strong>{{ other.name }}</strong>
+                        <span><i class="bi bi-clock" aria-hidden="true"></i> {{ other.from }}–{{ other.to }}</span>
+                        <span><i class="bi bi-arrow-down turn" aria-hidden="true" v-bind:style="{transform: 'rotate(' + other.degrees + 'deg)'}"></i> {{ other.wind }} nodi</span>
+                        <span v-if="other.sea"><i class="bi bi-water" aria-hidden="true"></i> {{ other.sea.height }} m</span></a></li>
+                </ul>
+            </template>
+
+            <footer>
+                <p><i class="bi bi-people-fill" aria-hidden="true"></i> {{ best.agree === 1 ? '1 modello' : (best.agree || 'Zero') + ' modelli' }} su {{ best.models }} {{ best.agree === 1 ? 'vede' : 'vedono' }} almeno {{ enough }} nodi in quelle ore.
+                    I numeri sono la media dei modelli. <a v-bind:href="best.link">Guarda la tabella</a>.</p>
+                <p>È una previsione: prima di entrare in acqua guarda il mare. Dati di <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+            </footer>
+        </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js"></script>
+    <script src="./js/places.js"></script>
+    <script src="./js/links.js"></script>
+    <script src="./js/spots.js"></script>
+    <script src="./js/compare.js"></script>
+    <script src="./js/lamma.js"></script>
+    <script src="./js/alerts.js"></script>
+    <script src="./js/domani.js"></script>
+</body>
+
+</html>

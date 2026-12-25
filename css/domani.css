@@ -1,0 +1,95 @@
+/* A poster for tomorrow, in the colours of the site: the sky changes with the
+   weather, the waves and the wind with their forecast. */
+:root { --ink: #12303f; --quiet: #4f6875; --line: #c3d5de; --water: #d9edf5; --sea: #0a6687; --sand: #f5c451; --mark: #a3195b; }
+* { box-sizing: border-box; }
+[v-cloak] { display: none; }
+body { margin: 0; background: var(--sea); color: var(--ink); font: 1rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+p, h1, h2, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: var(--sea); text-underline-offset: .15em; }
+:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+
+header { position: relative; min-height: max(34rem, 78vh); overflow: hidden; background: linear-gradient(#f5c451, #fdebbf 75%); }
+.mixed header { background: linear-gradient(#a9d8ea, #fdf0cf 75%); }
+.cloudy header { background: linear-gradient(#a8bfca, #e6eff3 75%); }
+.rain header { background: linear-gradient(#8ea7b4, #cfdde4 75%); }
+.words { position: relative; max-width: 68rem; margin: auto; padding: clamp(1.25rem, 5vw, 3rem) clamp(1.25rem, 5vw, 3rem) 0; }
+h1 { font-size: clamp(3.2rem, 14vw, 8.5rem); font-weight: 900; font-style: italic; line-height: .9; letter-spacing: -.05em; }
+h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform: rotate(8deg); }
+.day { margin-top: .9rem; font-weight: 600; }
+.answer { margin-top: .5rem; font-size: clamp(1.6rem, 5.5vw, 3rem); font-weight: 700; line-height: 1.1; }
+.answer strong { color: var(--mark); font-weight: 900; }
+.answer button { padding: .3rem 1rem; border: 0; border-radius: 2rem; background: var(--ink); color: #fff; font: inherit; font-size: 1.1rem; cursor: pointer; }
+.when { margin-top: .4rem; font-size: clamp(1.1rem, 3vw, 1.5rem); font-weight: 600; }
+
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sun { transform: translate(960px, 190px); }
+.sun circle, .rays path { fill: #fff6dc; }
+.rays { animation: turn 60s linear infinite; }
+.clouds path { fill: #fff; opacity: .85; }
+.rain .clouds path { fill: #6f8a98; opacity: .7; }
+.drops path { stroke: var(--sea); stroke-width: 3; stroke-linecap: round; animation: fall .9s linear infinite; }
+.gusts path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: .75; animation: blow 3s linear infinite; }
+.gusts.left path { animation-direction: reverse; }
+.wave { animation: roll 7s linear infinite; }
+.wave.back { fill: #58a9c4; animation-duration: 11s; animation-direction: reverse; }
+.wave.middle { fill: #1f86a8; }
+.wave.front { fill: var(--sea); animation-duration: 5s; }
+.bob { animation: bob 3.4s ease-in-out infinite; }
+.board { fill: #fff; }
+.wing { fill: var(--mark); }
+.panel { fill: #fff; }
+.edge, .strut, .foil, .body { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+/* The inflated tubes of the wing */
+.edge { stroke: var(--sand); stroke-width: 17; }
+.strut { stroke: var(--sand); stroke-width: 11; }
+.foil { stroke-width: 9; }
+.body { stroke-width: 13; }
+.head { fill: var(--ink); }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes fall { from { transform: translate(20px, -80px); opacity: 0; } 40% { opacity: 1; } to { transform: translate(-40px, 160px); opacity: 0; } }
+@keyframes blow { from { transform: translateX(-300px); } to { transform: translateX(1300px); } }
+@keyframes roll { to { transform: translateX(300px); } }
+@keyframes bob { 0%, 100% { transform: translateY(4px) rotate(-4deg); } 50% { transform: translateY(-12px) rotate(5deg); } }
+
+section { position: relative; max-width: 68rem; margin: -3.5rem auto 0; padding: 0 clamp(1rem, 4vw, 3rem) 2.5rem; color: #fff; }
+section > h2 { margin: 2rem 0 .75rem; font-size: 1.3rem; }
+section > .where { padding-bottom: 1rem; font-size: 1.15rem; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; color: var(--ink); }
+.cards article { padding: 1.1rem 1.25rem; border-radius: 1.25rem; background: #fff; }
+.cards .wind { background: var(--sand); }
+.cards .sea { background: var(--water); }
+.cards h2 { display: flex; align-items: center; gap: .6rem; font-size: 1.1rem; }
+.cards h2 .bi { font-size: 2.2rem; line-height: 1; }
+.big { margin: .3rem 0; font-size: 3.4rem; font-weight: 900; line-height: 1; letter-spacing: -.03em; }
+.big small { font-size: 1.2rem; font-weight: 600; letter-spacing: 0; }
+.turn { display: inline-block; line-height: 1; -webkit-text-stroke: .6px; }
+.warnings { margin-top: 1rem; }
+.warnings li { margin-top: .5rem; padding: .7rem 1rem; border-radius: .75rem; background: var(--mark); font-weight: 600; }
+.hours { display: flex; gap: .4rem; overflow-x: auto; }
+.hours li { flex: 1 0 3rem; display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .6rem 0; border-radius: .75rem; background: rgba(255, 255, 255, .12); }
+.hours li.good { background: var(--sand); color: var(--ink); }
+.hours .bi { font-size: 1.3rem; line-height: 1; }
+.hours strong { font-size: 1.25rem; }
+.bar { display: flex; align-items: flex-end; width: .6rem; height: 4rem; border-radius: 1rem; background: rgba(255, 255, 255, .25); overflow: hidden; }
+.bar div { width: 100%; border-radius: 1rem; background: currentColor; }
+.others { display: grid; gap: .6rem; }
+.others a { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding: .85rem 1.1rem; border-radius: .75rem; background: #fff; color: var(--ink); text-decoration: none; }
+.others a:hover { background: var(--water); }
+.others strong { flex: 1 0 9rem; }
+footer { margin-top: 2rem; font-size: .9rem; }
+footer p + p { margin-top: .5rem; }
+footer a { color: #fff; }
+section :focus-visible, footer a:focus-visible { outline-color: #fff; }
+
+@media (max-width: 640px) {
+  .scene { height: 88%; top: 12%; }
+  .cards { grid-template-columns: 1fr; gap: .7rem; }
+  .cards article { display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; }
+  .cards .big { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene * { animation: none !important; }
+  .gusts path:nth-child(3n) { transform: translateX(250px); }
+  .gusts path:nth-child(3n + 1) { transform: translateX(620px); }
+}
