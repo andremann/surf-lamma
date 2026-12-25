@@ -59,7 +59,7 @@
     </nav>
     <main id="spot-map" v-bind:class="{'place-open': place}">
         <div id="map" role="region" aria-label="Map of the spots"></div>
-        <coming-up v-on:change="alerts = $event"><a class="tomorrow" href="./domani.html" lang="it" title="The best spot for tomorrow's wind, in Italian">Ma domani<b>?!</b></a></coming-up>
+        <coming-up v-on:change="alerts = $event"></coming-up>
         <section class="place-panel" ref="panel" aria-label="Spot details">
             <template v-if="!place">
                 <p class="spot-note">Pick a spot for its webcams, wind stations and forecasts.</p>
