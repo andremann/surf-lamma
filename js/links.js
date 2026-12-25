@@ -69,7 +69,7 @@ const COAST = {
     // The cell of the grid of the ECMWF runs, of a quarter of a degree, on the side of the sea
     cell: at => [Math.round(at[0] * 4) / 4, Math.floor(at[1] * 4) / 4],
     // The known surf spots: only these have alerts for surf
-    surf: ['Marina-di-Pisa', 'Tirrenia', '3P', 'Antignano', 'Maroccone', 'Quercetano', 'Rosignano', 'Lillatro', 'Sanvi', 'Baratti'],
+    surf: ['Marina-di-Pisa', 'Tirrenia', '3P', 'Antignano', 'Maroccone', 'Quercianella', 'Quercetano', 'Rosignano', 'Lillatro', 'Sanvi', 'Baratti'],
     // Places without alerts: never, or not on a day when the place given here has one
     // for the same sport
     skip: { Calignaia: 'always', Antignano: '3P', Maroccone: '3P', Chioma: 'Quercianella' }
