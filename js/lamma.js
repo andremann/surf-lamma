@@ -1,19 +1,54 @@
 // The steps of the LaMMA maps, used by both pages. Step 1 is the start of the
-// forecast, 12 UTC, then there is one every hour. The new forecast seems to come
-// out around 21 UTC: before that the latest one is from the day before. If that
-// changes, only the starting step and the time on the controls are off, as the
-// time shown on each map is LaMMA's own.
+// forecast, then there is one every hour. There are two forecasts a day: from 12 UTC,
+// out around 21 UTC, and from 00 UTC, out around 9. The new one takes the place of
+// the old one. Which one is there is in LaMMA's DATERUN.txt, but only LaMMA's own
+// pages may read it. The detailed maps of both end at the same hour, so only the one
+// from 12 UTC has a step 74: that tells them apart, and the date is the latest that
+// can be out. So the time on the controls is off if LaMMA skips forecasts for a day
+// or more; the one on each map is always right.
 const HOUR = 60 * 60 * 1000;
+const LAMMA_KINDS = [{ from: 12, out: 20, steps: 85 }, { from: 0, out: 6, steps: 73 }];
 
-function lammaRun() {
-    const run = new Date();
-    if (run.getUTCHours() < 21) run.setUTCDate(run.getUTCDate() - 1);
-    return run.setUTCHours(12, 0, 0, 0);
+// The start of the latest forecast of a kind that can be out at a moment
+function lammaRun(kind, now) {
+    const run = new Date(now);
+    if (run.getUTCHours() < kind.out) run.setUTCDate(run.getUTCDate() - 1);
+    return run.setUTCHours(kind.from, 0, 0, 0);
 }
+
+const lammaForecast = Vue.observable({ now: Date.now(), run: lammaRun(LAMMA_KINDS[0], Date.now()), steps: LAMMA_KINDS[0].steps });
+
+function lammaExists(step) {
+    return new Promise(resolve => {
+        const image = new Image();
+        image.onload = () => resolve(true);
+        image.onerror = () => resolve(false);
+        image.src = 'https://www.lamma.toscana.it/models/ww3hrecm/last/wind10.A.' + step + '.png?' + Date.now(); // not from the cache
+    });
+}
+
+function lammaCheck() {
+    // Without step 1 either, LaMMA is not answering: nothing to learn
+    return lammaExists(74).then(long => long ? LAMMA_KINDS[0] : lammaExists(1).then(short => short && LAMMA_KINDS[1])).then(kind => {
+        lammaForecast.now = Date.now();
+        if (kind) Object.assign(lammaForecast, { run: lammaRun(kind, lammaForecast.now), steps: kind.steps });
+    });
+}
+
+// A new forecast can come out while the page is open
+lammaCheck();
+setInterval(() => { if (!document.hidden && Date.now() - lammaForecast.now > HOUR / 4) lammaCheck(); }, HOUR / 60);
 
 // The step for about now
 function lammaNow() {
-    return Math.floor((Date.now() - lammaRun()) / HOUR) + 1;
+    return Math.floor((lammaForecast.now - lammaForecast.run) / HOUR) + 1;
+}
+
+// Added to the address of the maps, which is the same for every forecast: without
+// it the browser could show one it kept from the forecast before. LaMMA accepts
+// only a number.
+function lammaVersion() {
+    return '?' + lammaForecast.run;
 }
 
 // The step for a time

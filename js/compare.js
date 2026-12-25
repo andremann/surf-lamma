@@ -2,13 +2,14 @@
 // Open-Meteo (free for non-commercial use, no key needed).
 // Unlike the Windguru widgets it has no limit on the number of spots.
 // Wind models have no waves: each one is shown with the wave model of the same
-// weather centre, if there is one. To add a model, add its Open-Meteo names here.
+// weather centre. That of ICON-2I has none: it has GFS-Wave, so that each block has
+// a different one. To add a model, add its Open-Meteo names here.
 // The finest grid comes first. `meta` is the name for the update times, if different.
 const MODELS = [
-    { label: 'AROME-HD', grid: '1.5 km', wind: 'meteofrance_arome_france_hd', waves: 'meteofrance_wave', wavesLabel: 'MFWAM' },
-    { label: 'ICON-2I', grid: '2 km', wind: 'italia_meteo_arpae_icon_2i' },
-    { label: 'ICON-EU', grid: '7 km', wind: 'icon_eu', meta: 'dwd_icon_eu', waves: 'ewam', wavesLabel: 'EWAM' },
-    { label: 'ECMWF', grid: '9 km', wind: 'ecmwf_ifs', waves: 'ecmwf_wam', wavesLabel: 'ECMWF WAM' } // no swell data
+    { label: 'AROME-HD', grid: '1.5 km', wind: 'meteofrance_arome_france_hd', waves: 'meteofrance_wave', wavesLabel: 'MFWAM', wavesGrid: '8 km' },
+    { label: 'ICON-2I', grid: '2 km', wind: 'italia_meteo_arpae_icon_2i', waves: 'ncep_gfswave016', wavesLabel: 'GFS-Wave', wavesGrid: '16 km' },
+    { label: 'ICON-EU', grid: '7 km', wind: 'icon_eu', meta: 'dwd_icon_eu', waves: 'ewam', wavesLabel: 'EWAM', wavesGrid: '5 km' },
+    { label: 'ECMWF', grid: '9 km', wind: 'ecmwf_ifs', waves: 'ecmwf_wam', wavesLabel: 'ECMWF WAM', wavesGrid: '9 km' } // no swell data
 ];
 
 // Colour scales: [value, red, green, blue], blended in between
@@ -64,11 +65,16 @@ function promising(height, period, wind, direction) {
         && Math.round(wind) <= (fromLand ? PROMISING.landWind : PROMISING.wind);
 }
 
-// The moment of an Italian time like 2026-12-23T10:00
+// The moment of an Italian time like 2026-12-23T10:00. Each is worked out once: it
+// is slow, and the alerts ask for the same ones so often that the page would freeze.
+const italianMoments = {};
 function fromItalian(time) {
-    const asUtc = Date.parse(time + 'Z');
-    const italian = new Date(asUtc).toLocaleString('sv-SE', { timeZone: 'Europe/Rome' }).replace(' ', 'T');
-    return 2 * asUtc - Date.parse(italian + 'Z');
+    if (!(time in italianMoments)) {
+        const asUtc = Date.parse(time + 'Z');
+        const italian = new Date(asUtc).toLocaleString('sv-SE', { timeZone: 'Europe/Rome' }).replace(' ', 'T');
+        italianMoments[time] = 2 * asUtc - Date.parse(italian + 'Z');
+    }
+    return italianMoments[time];
 }
 
 // Whether the sun is down at a moment. Approximate, to a few minutes.
@@ -273,7 +279,7 @@ Vue.component('compare-help', {
                     </ul>
                     <h3>The table</h3>
                     <ul>
-                        <li>Click or tap an hour to mark it: the address of the page then links to it.</li>
+                        <li>Click or tap an hour to mark it: the LaMMA maps go to it too, and the address of the page then links to it.</li>
                         <li>Hours are in Italian time. The red line is now, and night hours are light grey.</li>
                         <li>Arrows point where the wind and the waves are going.</li>
                         <li>Waves are wind sea and swell together.</li>
@@ -295,6 +301,11 @@ Vue.component('compare-help', {
 function readMark(text) {
     const [model, hour] = (text || '').split('@');
     return MODELS.some(known => known.label === model) && readHour(hour) ? text : null;
+}
+
+// The moment of a marked hour, or null
+function markTime(mark) {
+    return mark ? readHour(mark.split('@')[1]) : null;
 }
 
 // `mark` is the hour marked with a click, see readMark, or null
@@ -324,7 +335,7 @@ Vue.component('model-compare', {
                             </tr>
                             <template v-for="row in group.rows">
                                 <tr v-if="row.source" class="source" v-bind:key="row.source">
-                                    <th><span>Waves: {{ row.source }}</span></th>
+                                    <th><span>Waves: {{ row.source }} {{ group.model.wavesGrid }}</span></th>
                                     <td v-for="(band, i) in row.bands" v-bind:key="i" v-bind:colspan="band.span" v-bind:class="{first: band.first, night: band.night}"></td>
                                     <td v-if="row.rest" key="rest" v-bind:colspan="row.rest"></td>
                                 </tr>

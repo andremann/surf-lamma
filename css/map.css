@@ -72,6 +72,7 @@
 .coming-up .opener { display: flex; align-items: center; gap: .4rem; min-height: 2.15rem; padding: 0 .7rem; border: 2px solid rgba(18, 48, 63, .3); border-radius: 2rem; background: #fff; background-clip: padding-box; color: var(--ink); font-size: .9rem; font-weight: 700; white-space: nowrap; }
 .coming-up .opener:hover { background-color: var(--water); }
 .coming-up .count { min-width: 1.4rem; padding: 0 .35rem; border-radius: 1rem; background: var(--mark); color: #fff; font-size: .8rem; line-height: 1.4rem; text-align: center; }
+.coming-up .count.loading { min-width: 2.6rem; background: var(--water); color: var(--ink); font-variant-numeric: tabular-nums; }
 .coming-up dialog { font-size: .85rem; }
 .coming-up dialog > div { padding: 0 1rem .75rem; }
 .coming-up header { padding-block: .25rem; }

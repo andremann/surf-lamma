@@ -37,8 +37,7 @@ new Vue({
 var app = new Vue({
     el: '#lamma-surf',
     data: {
-        run: lammaRun(),
-        start: lammaNow(),
+        forecast: lammaForecast,
         time: null, // null for about now
         hr: false,
         period: false,
@@ -52,11 +51,15 @@ var app = new Vue({
         model() {
             return this.hr ? 'ww3hrecm' : 'ww3lrecm';
         },
+        start() {
+            return lammaNow();
+        },
+        // An hour before the start of the forecast becomes about now
         tick() {
-            return this.time === null ? this.start : lammaTick(this.run, this.time);
+            return this.time === null || this.time < this.forecast.run ? this.start : lammaTick(this.forecast.run, this.time);
         },
         shown() {
-            return lammaTime(this.run, this.tick);
+            return lammaTime(this.forecast.run, this.tick);
         },
         address() {
             return '#' + [
@@ -66,7 +69,7 @@ var app = new Vue({
                 this.period && 'period',
                 this.gust && 'gusts',
                 this.zoom && 'zoom',
-                this.time !== null && hourText(this.time)
+                this.time !== null && this.time !== markTime(this.mark) && hourText(this.time)
             ].filter(Boolean).join('/');
         },
         area() {
@@ -94,18 +97,23 @@ var app = new Vue({
             this.period = parts.includes('period');
             this.gust = parts.includes('gusts');
             this.zoom = parts.includes('zoom');
-            // An hour before the start of the forecast becomes about now
-            const time = readHour(parts.find(part => /^\d{4}-\d\d-\d\dT\d\dZ$/.test(part)));
-            this.go(time >= this.run ? lammaTick(this.run, time) : this.start);
             const spot = SPOTS.find(spot => parts.includes(spot.id));
             const widget = spot && spot.widgets.find(widget => parts.includes(widget.label));
             this.spot = spot ? spot.id : null;
             this.tab = widget ? widget.label : COMPARE;
             this.mark = parts.map(readMark).find(Boolean) || null;
+            // The maps are at the marked hour, unless they were moved to another one
+            this.time = readHour(parts.find(part => /^\d{4}-\d\d-\d\dT\d\dZ$/.test(part))) || markTime(this.mark);
             this.write();
         },
+        // Marks an hour in a Compare table, or none, and the maps go to it
+        follow(mark) {
+            const [time, before] = [markTime(mark), markTime(this.mark)];
+            if (time !== null || this.time === before) this.time = time;
+            this.mark = mark;
+        },
         changed(spot, tab) {
-            if (spot !== this.spot) this.mark = null;
+            if (spot !== this.spot) this.follow(null);
             this.spot = spot;
             this.tab = tab;
         },
@@ -125,10 +133,10 @@ var app = new Vue({
         },
         map_url(layer, tick) {
             const base = this.hr && this.zoom ? LAMMA_HR_ZOOM_URL : LAMMA_URL;
-            return base + this.model + '/last/' + layer + '.' + this.area + '.' + tick + '.png';
+            return base + this.model + '/last/' + layer + '.' + this.area + '.' + tick + '.png' + lammaVersion();
         },
         go(tick) {
-            this.time = tick === this.start ? null : this.run + (Math.max(1, tick) - 1) * HOUR;
+            this.time = tick === this.start ? null : this.forecast.run + (Math.max(1, tick) - 1) * HOUR;
         },
         step(n) {
             this.go(this.tick + n);

@@ -19,8 +19,8 @@ const ALERT_FIELDS = {
 const ALERT_MODELS = 3;
 const ALERT_RUNS = 'ecmwf_ifs025';
 const ALERT_ERRORS = [-1.28, -.52, 0, .52, 1.28]; // the middles of five equal parts of a bell curve
-// Wave models that only have a say in the trust
-const ALERT_WAVES = ['gwam', 'ncep_gfswave016'];
+// Wave models that only have a say in the trust, besides those of the table
+const ALERT_WAVES = ['gwam'];
 // Alerts with less trust than this are paler
 const ALERT_TRUSTED = .5;
 // and with less than this they are not shown
@@ -136,19 +136,23 @@ function trustText(trust) {
     return trust < .1 ? '<10%' : trust > .9 ? '>90%' : Math.round(trust * 20) * 5 + '%';
 }
 
-// Kept for an hour, also for the next visit
+// Kept for an hour, also for the next visit. `progress` is told the part of the
+// forecasts that has come, from 0 to 1: wind, waves, and the runs for the trust.
 const ALERTS_KEPT = 'surf-lamma-alerts-' + COAST.id;
-function loadAlerts() {
+function loadAlerts(progress) {
     // Other places or rules make what was kept useless
-    const key = JSON.stringify([PLACES.map(place => [place.id, place.at]), PROMISING, COAST.land, WINDY, PROMISING_HOURS, ALERT_DAYS, 'finest good model']);
+    const key = JSON.stringify([PLACES.map(place => [place.id, place.at]), PROMISING, COAST.land, WINDY, PROMISING_HOURS, ALERT_DAYS, 'finest good model', MODELS]);
     try {
         const kept = JSON.parse(localStorage.getItem(ALERTS_KEPT));
         if (kept && kept.key === key && Date.now() - kept.time < HOUR) return Promise.resolve({ alerts: kept.alerts, waves: true });
     } catch (error) { /* no storage: ask again */ }
+    let come = 0;
+    const count = data => { progress(++come / 3); return data; };
+    progress(0);
     return Promise.all([
-        alertData('api', 'forecast', PLACES.map(place => place.at), 'wind', { wind_speed_unit: 'kn' }),
+        alertData('api', 'forecast', PLACES.map(place => place.at), 'wind', { wind_speed_unit: 'kn' }).then(count),
         // Wind is still worth showing without waves
-        alertData('marine-api', 'marine', PLACES.map(place => place.at), 'waves').catch(() => null)
+        alertData('marine-api', 'marine', PLACES.map(place => place.at), 'waves').catch(() => null).then(count)
     ]).then(([wind, waves]) => {
         const alerts = [].concat(...PLACES.map((place, i) => placeAlerts(place, wind[i], waves && waves[i])));
         return trustAlerts(alerts, wind, waves).then(trusted => {
@@ -220,11 +224,12 @@ function alertValues(kind, hours) {
 
 // The button on the map with the list of what is coming. `change` gives the alerts.
 Vue.component('coming-up', {
-    data: () => ({ status: 'loading', alerts: [], waves: true, days: ALERT_DAYS, kinds: ALERT_KINDS, help: false }), // loading | ready | error
+    data: () => ({ status: 'loading', progress: null, alerts: [], waves: true, days: ALERT_DAYS, kinds: ALERT_KINDS, help: false }), // loading | ready | error
     template: `
         <div class="coming-up">
             <button type="button" class="opener" v-on:click="show"><i class="bi bi-bell-fill" aria-hidden="true"></i> Coming up
-                <span v-if="status === 'ready'" class="count">{{ groups.length }}</span></button>
+                <span v-if="status === 'ready'" class="count">{{ groups.length }}</span>
+                <span v-else-if="status === 'loading' && progress !== null" class="count loading">{{ Math.round(progress * 100) }}%</span></button>
             <!-- A click on the dialog itself is one outside its content -->
             <dialog ref="list" aria-label="Coming up" v-on:click.self="$refs.list.close()">
                 <div>
@@ -304,7 +309,7 @@ Vue.component('coming-up', {
         },
         load() {
             if (this.status === 'error') this.status = 'loading';
-            loadAlerts().then(({ alerts, waves }) => {
+            loadAlerts(part => { this.progress = part; }).then(({ alerts, waves }) => {
                 this.alerts = Object.freeze(comingAlerts(alerts));
                 this.waves = waves;
                 this.status = 'ready';

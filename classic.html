@@ -82,7 +82,7 @@
         </section>
 
         <section class="spots" aria-label="Spots">
-            <spot-forecasts ref="spots" v-bind:mark.sync="mark" v-on:change="changed"></spot-forecasts>
+            <spot-forecasts ref="spots" v-bind:mark="mark" v-on:update:mark="follow" v-on:change="changed"></spot-forecasts>
         </section>
 
         <footer>

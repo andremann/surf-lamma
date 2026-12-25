@@ -53,7 +53,6 @@ const LAMMA_AREAS = [
 ];
 const LAMMA_PX = { lon: 547, lat: 657 };
 const LAMMA_FRAME = { left: 38, right: 764, top: 41, bottom: 617 };
-const LAMMA_STEPS = 85; // hourly
 // The scales printed on the right of LaMMA's images, which the crop leaves out:
 // the first colour is below the first value, then each colour starts at its value.
 const LAMMA_SCALES = {
@@ -76,17 +75,18 @@ const LAMMA_LAYERS = [
     { id: 'mwp', slug: 'period', label: 'Period' }
 ];
 
-// `time` is null for about now
+// `time` is null for about now, which is also shown for an hour LaMMA does not have
 Vue.component('lamma-crop', {
     props: ['at', 'name', 'layer', 'time'],
     data() {
-        return { run: lammaRun(), start: lammaNow(), last: LAMMA_STEPS, error: false, layers: LAMMA_LAYERS };
+        return { forecast: lammaForecast, error: false, layers: LAMMA_LAYERS };
     },
     template: `
         <div class="lamma">
             <div class="widget-switch" role="group" aria-label="LaMMA map">
                 <button v-for="l in layers" v-bind:key="l.id" type="button" v-bind:aria-pressed="String(layer === l.id)" v-on:click="$emit('update:layer', l.id)">{{ l.label }}</button>
             </div>
+            <p v-if="missed" class="spot-note" role="status">LaMMA's charts do not cover {{ missed.day }}, {{ missed.hour }}: this is about now.</p>
             <div class="lamma-time"><img v-bind:src="src" alt="" v-show="!error"></div>
             <div class="lamma-crop">
                 <img v-bind:src="src" v-bind:style="crop.image" v-bind:alt="'LaMMA map around ' + name" v-show="!error" v-on:load="error = false" v-on:error="error = true">
@@ -98,9 +98,9 @@ Vue.component('lamma-crop', {
             </div>
             <div class="lamma-steps" role="group" aria-label="Forecast hour">
                 <template v-for="n in [-6, -1, 0, 1, 6]">
-                    <button v-if="n" v-bind:key="n" type="button" v-bind:disabled="tick + n < 1 || tick + n > last"
+                    <button v-if="n" v-bind:key="n" type="button" v-bind:disabled="tick + n < 1 || tick + n > forecast.steps"
                         v-on:click="go(tick + n)">{{ n > 0 ? '+' : '−' }}{{ Math.abs(n) }} h</button>
-                    <button v-else key="reset" type="button" class="now" v-bind:disabled="tick === start" v-on:click="go(start)"
+                    <button v-else key="reset" type="button" class="now" v-bind:disabled="tick === start && !missed" v-on:click="go(start)"
                         title="Italian time. Back to about now"><span>{{ shown.day }}</span> <strong>{{ shown.hour }}<i v-if="tick !== start"
                         class="bi bi-arrow-counterclockwise" role="img" aria-label="Back to about now"></i></strong></button>
                 </template>
@@ -110,9 +110,13 @@ Vue.component('lamma-crop', {
         </div>`,
     computed: {
         area() { return LAMMA_AREAS.find(area => this.at[0] >= area.south); },
-        src() { return LAMMA + this.layer + '.' + this.area.id + '.' + this.tick + '.png'; },
-        tick() { return this.time === null ? this.start : lammaTick(this.run, this.time); },
-        shown() { return lammaTime(this.run, this.tick); },
+        src() { return LAMMA + this.layer + '.' + this.area.id + '.' + this.tick + '.png' + lammaVersion(); },
+        start() { return lammaNow(); },
+        asked() { return this.time === null ? this.start : lammaTick(this.forecast.run, this.time); },
+        covered() { return this.asked >= 1 && this.asked <= this.forecast.steps; },
+        tick() { return this.covered ? this.asked : this.start; },
+        shown() { return lammaTime(this.forecast.run, this.tick); },
+        missed() { return this.time === null || this.covered ? null : lammaTime(this.time, 1); },
         scale() { return LAMMA_SCALES[this.layer]; },
         crop() {
             const x = this.area.x0 + (this.at[1] - this.area.lon) * LAMMA_PX.lon;
@@ -129,7 +133,7 @@ Vue.component('lamma-crop', {
         }
     },
     methods: {
-        go(tick) { this.$emit('update:time', tick === this.start ? null : this.run + (tick - 1) * HOUR); }
+        go(tick) { this.$emit('update:time', tick === this.start ? null : this.forecast.run + (tick - 1) * HOUR); }
     }
 });
 
@@ -143,7 +147,7 @@ new Vue({
         id: null,
         chosen: 'Compare', // the label of a Windguru widget, Compare or LaMMA
         hour: null, // the hour marked in the Compare table
-        layer: 'wind10', // of the LaMMA tab, as is the time
+        layer: 'wind10', // of the LaMMA tab, as is the time, which follows the marked hour
         time: null,
         alerts: [], // the good hours of the next week, see alerts.js
         filter: 'all',
@@ -209,6 +213,12 @@ new Vue({
             }
             return '#' + parts.join('/');
         },
+        // Marks an hour in the Compare table, or none, and the LaMMA maps go to it
+        follow(mark) {
+            const [time, before] = [markTime(mark), markTime(this.hour)];
+            if (time !== null || this.time === before) this.time = time;
+            this.hour = mark;
+        },
         open(id) { location.hash = id ? this.link(id) : ''; },
         center() { this.map.setView(this.place.at, Math.max(this.map.getZoom(), 12)); },
         // Under the zoom buttons
@@ -239,13 +249,10 @@ new Vue({
             this.id = PLACES.some(place => place.id === id) ? id : null;
             if (!this.id) return;
             this.chosen = TABS.find(name => name === tab) || 'Compare';
-            this.hour = readMark(tab);
+            this.follow(readMark(tab));
             if (this.chosen === 'LaMMA') {
                 this.layer = (LAMMA_LAYERS.find(layer => layer.slug === slug) || LAMMA_LAYERS[0]).id;
-                // An hour that LaMMA no longer has, or not yet, becomes about now
-                const time = readHour(hour);
-                const tick = lammaTick(lammaRun(), time);
-                this.time = tick >= 1 && tick <= LAMMA_STEPS && tick !== lammaNow() ? time : null;
+                this.time = readHour(hour) || null;
             }
             // A mistyped address is put right, even if nothing else changed
             if (location.hash !== this.address) history.replaceState(null, '', this.address);
