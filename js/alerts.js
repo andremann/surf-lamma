@@ -41,11 +41,12 @@ function alertData(host, path, positions, from, extra) {
 
 // The sessions of a place: runs of good hours, each with a link to the table
 function placeAlerts(place, wind, waves) {
+    joinWaves(wind, waves);
     const moments = wind.time.map(fromItalian);
     const hours = moments.map(moment => ({ night: isNight(moment, place.at) }));
     const sources = { wind: wind, waves: waves };
     const getter = model => (from, field) => {
-        const values = model[from] && sources[from] && sources[from][field + '_' + model[from]];
+        const values = model[from] && sources[from] && sources[from][field + '_' + dataName(model, from)];
         return i => values ? values[i] : null;
     };
     const models = MODELS.map(model => {

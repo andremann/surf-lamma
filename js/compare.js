@@ -4,11 +4,12 @@
 // Wind models have no waves: each one is shown with the wave model of the same
 // weather centre. That of ICON-2I has none: it has GFS-Wave, so that each block has
 // a different one. To add a model, add its Open-Meteo names here.
-// The finest grid comes first. `meta` is the name for the update times, if different.
+// EWAM ends two days before the wind of ICON-EU: `wavesThen`, the world model of the
+// same centre, goes on from there. The finest grid comes first. `meta` is the name for the update times, if different.
 const MODELS = [
     { label: 'AROME-HD', grid: '1.5 km', wind: 'meteofrance_arome_france_hd', waves: 'meteofrance_wave', wavesLabel: 'MFWAM', wavesGrid: '8 km' },
     { label: 'ICON-2I', grid: '2 km', wind: 'italia_meteo_arpae_icon_2i', waves: 'ncep_gfswave016', wavesLabel: 'GFS-Wave', wavesGrid: '16 km' },
-    { label: 'ICON-EU', grid: '7 km', wind: 'icon_eu', meta: 'dwd_icon_eu', waves: 'ewam', wavesLabel: 'EWAM', wavesGrid: '5 km' },
+    { label: 'ICON-EU', grid: '7 km', wind: 'icon_eu', meta: 'dwd_icon_eu', waves: 'ewam', wavesLabel: 'EWAM', wavesGrid: '5 km', wavesThen: 'gwam', thenLabel: 'GWAM 25 km' },
     { label: 'ECMWF', grid: '9 km', wind: 'ecmwf_ifs', waves: 'ecmwf_wam', wavesLabel: 'ECMWF WAM', wavesGrid: '9 km' } // no swell data
 ];
 
@@ -128,10 +129,36 @@ function shade(scale, value) {
     return 'rgb(' + [1, 2, 3].map(i => Math.round(from[i] + (to[i] - from[i]) * part)) + ')';
 }
 
+// The name of a model in the data: with `wavesThen` it is that of joinWaves
+function dataName(model, from) {
+    return from === 'waves' && model.wavesThen ? model.waves + '_' + model.wavesThen : model[from];
+}
+
+// The time of the last value, or '' without any
+function lastTime(times, values) {
+    let i = times.length - 1;
+    while (i >= 0 && (!values || values[i] === null || values[i] === undefined)) i--;
+    return i >= 0 ? times[i] : '';
+}
+
+// Adds the waves of the models with `wavesThen`: their own, then those of the other
+// model up to the end of the wind
+function joinWaves(wind, waves) {
+    if (!waves) return;
+    MODELS.filter(model => model.wavesThen).forEach(model => {
+        const own = lastTime(waves.time, waves['wave_height_' + model.waves]);
+        const end = lastTime(wind.time, wind['wind_speed_10m_' + model.wind]);
+        Object.keys(waves).filter(key => key.endsWith('_' + model.waves)).forEach(key => {
+            const then = waves[key.slice(0, -model.waves.length) + model.wavesThen];
+            waves[key + '_' + model.wavesThen] = waves[key].map((value, i) => waves.time[i] <= own ? value : then && waves.time[i] <= end ? then[i] : null);
+        });
+    });
+}
+
 function openMeteo(host, path, at, from, extra) {
     const fields = PARAMETERS.filter(parameter => parameter.from === from).map(parameter => parameter.field);
     const query = new URLSearchParams(Object.assign({
-        latitude: at[0], longitude: at[1], hourly: fields, models: MODELS.map(model => model[from]).filter(Boolean),
+        latitude: at[0], longitude: at[1], hourly: fields, models: MODELS.map(model => model[from]).concat(from === 'waves' ? MODELS.map(model => model.wavesThen) : []).filter(Boolean),
         forecast_days: COMPARE_DAYS, timezone: 'Europe/Rome', cell_selection: 'sea'
     }, extra));
     return fetch('https://' + host + '.open-meteo.com/v1/' + path + '?' + query).then(response => {
@@ -173,6 +200,7 @@ function compareTable([wind, waves], at) {
     const now = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Rome' });
     const current = now.slice(0, 10) + 'T' + String(Math.floor(now.slice(11, 13) / COMPARE_STEP) * COMPARE_STEP).padStart(2, '0');
     const start = wind.time[Math.max(0, wind.time.indexOf(current + ':00') - COMPARE_PAST)];
+    joinWaves(wind, waves);
     const sources = { wind: wind, waves: waves };
     // The last hour with a value in any model
     const end = [wind, waves].filter(Boolean).reduce((last, source) => Object.keys(source).filter(key => key !== 'time').reduce((latest, key) => {
@@ -198,8 +226,8 @@ function compareTable([wind, waves], at) {
     const groups = MODELS.map(model => {
         const rows = PARAMETERS.map(parameter => {
             const source = model[parameter.from] && sources[parameter.from];
-            const values = source && source[parameter.field + '_' + model[parameter.from]];
-            const needed = parameter.needs && source && source[parameter.needs + '_' + model[parameter.from]];
+            const values = source && source[parameter.field + '_' + dataName(model, parameter.from)];
+            const needed = parameter.needs && source && source[parameter.needs + '_' + dataName(model, parameter.from)];
             if (!values) return null;
             const cells = places[parameter.from].map((index, i) => {
                 const value = values[index];
@@ -226,16 +254,20 @@ function compareTable([wind, waves], at) {
         const firstWaves = rows.find(row => row.parameter.from === 'waves');
         if (firstWaves) {
             firstWaves.source = model.wavesLabel;
-            // The line with the name of the wave model has a cell for each day and night
+            // The line with the name of the wave model has a cell for each day and night.
+            // The name of a second one is where it starts, and at the start of each day.
+            const own = model.wavesThen && lastTime(waves.time, waves['wave_height_' + model.waves]);
+            const second = i => Boolean(model.wavesThen) && i >= 0 && times[i] > own;
             firstWaves.bands = [];
             firstWaves.cells.forEach((cell, i) => {
                 const band = firstWaves.bands[firstWaves.bands.length - 1];
-                if (band && band.night === cell.night && !cell.first) band.span++;
-                else firstWaves.bands.push({ span: 1, first: cell.first, night: cell.night });
+                const starts = second(i) && (cell.first || !second(i - 1));
+                if (band && band.night === cell.night && !cell.first && !starts) band.span++;
+                else firstWaves.bands.push({ span: 1, first: cell.first, night: cell.night, name: starts ? model.thenLabel : null });
             });
         }
         const get = (from, field) => {
-            const values = sources[from] && model[from] && sources[from][field + '_' + model[from]];
+            const values = sources[from] && model[from] && sources[from][field + '_' + dataName(model, from)];
             return i => values ? values[places[from][i]] : null;
         };
         const { good, solid, gusty } = judge(hours, get);
@@ -336,7 +368,7 @@ Vue.component('model-compare', {
                             <template v-for="row in group.rows">
                                 <tr v-if="row.source" class="source" v-bind:key="row.source">
                                     <th><span>Waves: {{ row.source }} {{ group.model.wavesGrid }}</span></th>
-                                    <td v-for="(band, i) in row.bands" v-bind:key="i" v-bind:colspan="band.span" v-bind:class="{first: band.first, night: band.night}"></td>
+                                    <td v-for="(band, i) in row.bands" v-bind:key="i" v-bind:colspan="band.span" v-bind:class="{first: band.first, night: band.night}"><span v-if="band.name">{{ band.name }}</span></td>
                                     <td v-if="row.rest" key="rest" v-bind:colspan="row.rest"></td>
                                 </tr>
                                 <tr v-bind:key="row.parameter.label">

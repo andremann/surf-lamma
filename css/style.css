@@ -226,6 +226,9 @@ footer p { margin: 0; }
 .compare small { color: var(--quiet); font-weight: 400; }
 .compare .source > * { height: 1.2rem; color: var(--quiet); font-size: .65rem; vertical-align: bottom; padding-bottom: .2rem; }
 .compare .hours > * { color: var(--quiet); font-size: .65rem; }
+/* Longer than the first hours after midnight */
+.compare .source td { position: relative; }
+.compare .source td span { position: absolute; left: .2rem; bottom: .2rem; z-index: 1; white-space: nowrap; }
 /* Night: a light tint, under which the colours stay comparable */
 .compare td.night { background-image: linear-gradient(#e4ebf0, #e4ebf0) !important; background-blend-mode: multiply !important; }
 /* The hour marked with a click */
