@@ -228,8 +228,17 @@ new Vue({
             this.hour = mark;
         },
         open(id) { location.hash = id ? this.link(id) : ''; },
+        // Everything back to about now: the Compare table, the LaMMA maps and the wind
+        resetTime() {
+            this.hour = null;
+            this.time = null;
+            this.$nextTick(() => {
+                this.$refs.wind.jump();
+                if (this.$refs.compare) this.$refs.compare.rewind();
+            });
+        },
         center() { this.map.setView(this.place.at, Math.max(this.map.getZoom(), 12)); },
-        // Under the zoom buttons: home, and the wind
+        // Under the zoom buttons: home, which also goes back to now, and the wind
         addButtons() {
             const home = PLACES.find(place => place.id === COAST.home);
             const control = L.control({ position: 'topleft' });
@@ -237,16 +246,18 @@ new Vue({
                 const bar = L.DomUtil.create('div', 'leaflet-bar');
                 const link = L.DomUtil.create('a', 'home', bar);
                 link.href = '#' + COAST.home;
-                link.title = 'Home: ' + home.name;
+                link.title = 'Home: ' + home.name + ', now';
                 link.setAttribute('role', 'button');
                 link.setAttribute('aria-label', link.title);
                 link.innerHTML = '<i class="bi bi-house-fill" aria-hidden="true"></i>';
                 L.DomEvent.disableClickPropagation(bar);
                 L.DomEvent.on(link, 'click', event => {
                     L.DomEvent.preventDefault(event);
+                    this.resetTime();
                     // Already open, but the map may have been moved
                     if (this.id === COAST.home) this.center();
-                    else this.open(COAST.home);
+                    // Once the address of the place open now has lost its hour, or it would take over
+                    else this.$nextTick(() => this.open(COAST.home));
                 });
                 const wind = this.windButton = L.DomUtil.create('a', 'wind', bar);
                 wind.href = '#';

@@ -552,6 +552,10 @@ Vue.component('model-compare', {
             scroll.scrollLeft = cell.offsetLeft - names - (scroll.clientWidth - names) / 3;
             cell.closest('tbody').scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
         },
+        // Back to the start of the table, which is about now
+        rewind() {
+            if (this.$refs.table) this.$refs.table.parentNode.scrollLeft = 0;
+        },
         load() {
             this.status = 'loading';
             const asked = compareData(this.at);
