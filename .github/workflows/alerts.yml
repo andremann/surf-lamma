@@ -1,0 +1,37 @@
+# Prepares the alerts of the maps, see tools/alerts.js. The files go to the branch
+# `data`, which has only the latest ones: main stays clean, and the site is not
+# published again every hour.
+name: Alerts
+on:
+  schedule:
+    - cron: '17 * * * *' # not on the hour, when GitHub is busiest
+  push:
+    branches: [main]
+    paths: ['js/**', 'tools/alerts.js', '.github/workflows/alerts.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: alerts
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start from the files of before
+        run: |
+          mkdir out
+          if git fetch --depth 1 origin data; then git archive FETCH_HEAD | tar -x -C out; fi
+      - name: Prepare the alerts
+        run: node tools/alerts.js out
+      - name: Publish them
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          [ -n "$(ls -A)" ] || exit 0
+          git init -q -b data
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m 'Alerts'
+          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" data

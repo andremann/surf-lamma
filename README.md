@@ -4,3 +4,5 @@ Simple webapp that combines two different weather forcast provided from LaMMA co
 Have a nice ride! Aloha!
 
 After a change in `js/` or `css/`, run `python3 version.py` before committing: it updates the versions in the pages, so that browsers do not keep using old files.
+
+The alerts on the maps are prepared every hour by a [GitHub Action](.github/workflows/alerts.yml), with `node tools/alerts.js out`, and go to the `data` branch. If they are missing or more than 3 hours old, the page works them out by itself.

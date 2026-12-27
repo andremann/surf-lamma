@@ -176,16 +176,44 @@ function trustText(trust) {
     return trust < .1 ? '<10%' : trust > .9 ? '>90%' : Math.round(trust * 20) * 5 + '%';
 }
 
-// Kept for an hour, also for the next visit. `progress` is told the part of the
-// forecasts that has come, from 0 to 1: wind, waves, and the runs for the trust.
+// Other places or rules make alerts from before useless
+function alertsKey() {
+    return JSON.stringify([PLACES.map(place => [place.id, place.at]), PROMISING, COAST.land, WINDY, PROMISING_HOURS, ALERT_DAYS, 'finest good model', MODELS]);
+}
+
+// GitHub prepares the alerts every hour, see tools/alerts.js, and puts them in the
+// branch `data`. Gives null if they are not there, too old, or for other rules: then
+// the page works them out by itself.
+const ALERTS_READY = 'https://raw.githubusercontent.com/andremann/surf-lamma/data/' + COAST.id + '.json';
+const ALERTS_READY_KEPT = 3 * HOUR; // GitHub can be late, or skip an hour
+const ALERTS_READY_WAIT = 5000; // milliseconds
+function readyAlerts() {
+    const late = new Promise((resolve, reject) => setTimeout(() => reject(new Error('Too slow')), ALERTS_READY_WAIT));
+    const asked = fetch(ALERTS_READY).then(response => response.ok ? response.json() : null);
+    return Promise.race([asked, late])
+        .then(ready => ready && ready.key === alertsKey() && Date.now() - ready.time < ALERTS_READY_KEPT ? ready.alerts : null)
+        .catch(() => null);
+}
+
+// Those worked out here are kept for an hour, also for the next visit
 const ALERTS_KEPT = 'surf-lamma-alerts-' + COAST.id;
 function loadAlerts(progress) {
-    // Other places or rules make what was kept useless
-    const key = JSON.stringify([PLACES.map(place => [place.id, place.at]), PROMISING, COAST.land, WINDY, PROMISING_HOURS, ALERT_DAYS, 'finest good model', MODELS]);
+    const key = alertsKey();
     try {
         const kept = JSON.parse(localStorage.getItem(ALERTS_KEPT));
         if (kept && kept.key === key && Date.now() - kept.time < HOUR) return Promise.resolve({ alerts: kept.alerts, waves: true });
     } catch (error) { /* no storage: ask again */ }
+    return readyAlerts().then(ready => ready ? { alerts: ready, waves: true } : workOutAlerts(progress).then(({ alerts, waves, trusted }) => {
+        try {
+            if (waves && trusted) localStorage.setItem(ALERTS_KEPT, JSON.stringify({ key: key, time: Date.now(), alerts: alerts }));
+        } catch (error) { /* no storage */ }
+        return { alerts: alerts, waves: waves };
+    }));
+}
+
+// `progress` is told the part of the forecasts that has come, from 0 to 1: wind,
+// waves, and the runs for the trust. `trusted` is false if those did not come.
+function workOutAlerts(progress) {
     let come = 0;
     const count = data => { progress(++come / 3); return data; };
     progress(0);
@@ -195,12 +223,7 @@ function loadAlerts(progress) {
         alertData('marine-api', 'marine', PLACES.map(place => place.at), 'waves').catch(() => null).then(count)
     ]).then(([wind, waves]) => {
         const alerts = [].concat(...PLACES.map((place, i) => placeAlerts(place, wind[i], waves && waves[i])));
-        return trustAlerts(alerts, wind, waves).then(trusted => {
-            try {
-                if (waves && trusted) localStorage.setItem(ALERTS_KEPT, JSON.stringify({ key: key, time: Date.now(), alerts: alerts }));
-            } catch (error) { /* no storage */ }
-            return { alerts: alerts, waves: Boolean(waves) };
-        });
+        return trustAlerts(alerts, wind, waves).then(trusted => ({ alerts: alerts, waves: Boolean(waves), trusted: trusted }));
     });
 }
 
