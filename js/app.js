@@ -125,7 +125,7 @@ var app = new Vue({
             if (event.ctrlKey || event.metaKey || event.altKey) return;
             if (event.key === 'ArrowRight') this.step(1);
             if (event.key === 'ArrowLeft') this.step(-1);
-            if (event.key === 'r') this.go(this.start);
+            if (event.key === 'r') this.reset();
             if (event.key === 'g') this.toggle_gust();
             if (event.key === 'p') this.toggle_period();
             if (event.key === 'z') this.toggle_zoom();
@@ -137,6 +137,11 @@ var app = new Vue({
         },
         go(tick) {
             this.time = tick === this.start ? null : this.forecast.run + (Math.max(1, tick) - 1) * HOUR;
+        },
+        // Back to about now, also without the hour marked in a Compare table
+        reset() {
+            this.mark = null;
+            this.time = null;
         },
         step(n) {
             this.go(this.tick + n);
