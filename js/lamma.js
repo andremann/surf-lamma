@@ -66,6 +66,16 @@ function readHour(text) {
     return Date.parse((text || '').replace(/Z$/, ':00Z'));
 }
 
+// A link with an hour opens at that hour, but refreshing the page goes back to now:
+// the hour is taken out of the address before the page reads it
+(() => {
+    const [entry] = performance.getEntriesByType('navigation');
+    if (!entry || entry.type !== 'reload') return;
+    const parts = decodeURIComponent(location.hash.slice(1)).split('/');
+    const kept = parts.filter(part => !readHour(part.split('@').pop()));
+    if (kept.length < parts.length) history.replaceState(history.state, '', kept.length ? '#' + kept.join('/') : location.pathname + location.search);
+})();
+
 // Italian date and time of a step, as in the Compare table
 function lammaTime(run, tick) {
     const time = new Date(run + (tick - 1) * HOUR);
