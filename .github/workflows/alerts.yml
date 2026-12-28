@@ -4,7 +4,9 @@
 name: Alerts
 on:
   schedule:
-    - cron: '17 * * * *' # not on the hour, when GitHub is busiest
+    # GitHub skips most of the scheduled runs: with many tries, more hours get one.
+    # Those that come too early stop at once, see below.
+    - cron: '7-57/10 * * * *'
   push:
     branches: [main]
     paths: ['js/**', 'tools/alerts.js', '.github/workflows/alerts.yml']
@@ -20,12 +22,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Start from the files of before
+        id: before
         run: |
           mkdir out
-          if git fetch --depth 1 origin data; then git archive FETCH_HEAD | tar -x -C out; fi
+          if git fetch --depth 1 origin data; then
+            git archive FETCH_HEAD | tar -x -C out
+            age=$(( ($(date +%s) - $(git log -1 --format=%ct FETCH_HEAD)) / 60 ))
+            echo "The alerts are $age minutes old"
+            if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$age" -lt 50 ]; then echo 'fresh=true' >> "$GITHUB_OUTPUT"; fi
+          fi
       - name: Prepare the alerts
+        if: steps.before.outputs.fresh != 'true'
         run: node tools/alerts.js out
       - name: Publish them
+        if: steps.before.outputs.fresh != 'true'
         env:
           TOKEN: ${{ github.token }}
         run: |
