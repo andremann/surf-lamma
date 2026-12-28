@@ -4,12 +4,15 @@ const LAMMA_HR_ZOOM_URL = 'https://www.lamma.toscana.it/models/';
 // One LaMMA map. Dims while the next image loads, and fetches the following
 // step in advance so that stepping forward is quick.
 Vue.component('forecast-map', {
-    props: ['title', 'src', 'next'],
+    props: ['title', 'src', 'next', 'night'],
     data: () => ({status: 'loading'}), // loading | ready | error
     template: `
         <figure v-bind:class="status">
             <figcaption>{{ title }}</figcaption>
-            <img v-bind:src="src" v-bind:alt="title + ' map'" v-on:load="loaded" v-on:error="status = 'error'" />
+            <div class="picture">
+                <img v-bind:src="src" v-bind:alt="title + ' map'" v-on:load="loaded" v-on:error="status = 'error'" />
+                <div v-if="night && status !== 'error'" class="dark"></div>
+            </div>
             <p v-if="status === 'error'" role="status">This map is not available. Try another step.</p>
         </figure>`,
     watch: {
@@ -60,6 +63,10 @@ var app = new Vue({
         },
         shown() {
             return lammaTime(this.forecast.run, this.tick);
+        },
+        // The maps cover the whole coast: the sun is that of the home spot
+        night() {
+            return isNight(this.forecast.run + (this.tick - 1) * HOUR, SPOTS.find(spot => spot.id === COAST.home).at);
         },
         address() {
             return '#' + [

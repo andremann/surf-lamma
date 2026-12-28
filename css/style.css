@@ -64,6 +64,12 @@ a:hover { color: var(--mark); }
 .maps figcaption { font-weight: 600; margin-bottom: .25rem; }
 .maps img { display: block; width: 100%; min-height: 10rem; background: var(--water); transition: opacity .15s; }
 .maps .loading img { opacity: .45; }
+/* LaMMA maps in the dark hours. In the classic view only the map gets darker, not
+   what is printed around it: its frame is the same on all the images, of 850x657. */
+.maps .picture { position: relative; }
+.maps .dark { position: absolute; left: 4.47%; right: 10.24%; top: 6.09%; bottom: 6.09%; background: #bcc6d2; mix-blend-mode: multiply; pointer-events: none; }
+/* In the LaMMA tab the colours of the scale are as on the map */
+.lamma.night :is(.lamma-crop img, .lamma-scale i) { filter: brightness(.72); }
 .maps .error img { display: none; }
 .maps .error p { margin: 0; padding: 4rem 1rem; background: var(--water); text-align: center; }
 @media (min-width: 768px) {

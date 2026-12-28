@@ -44,7 +44,7 @@ Vue.component('lamma-crop', {
         return { forecast: lammaForecast, error: false, layers: LAMMA_LAYERS };
     },
     template: `
-        <div class="lamma">
+        <div class="lamma" v-bind:class="{night: night}">
             <div class="widget-switch" role="group" aria-label="LaMMA map">
                 <button v-for="l in layers" v-bind:key="l.id" type="button" v-bind:aria-pressed="String(layer === l.id)" v-on:click="$emit('update:layer', l.id)">{{ l.label }}</button>
             </div>
@@ -67,7 +67,7 @@ Vue.component('lamma-crop', {
                         class="bi bi-arrow-counterclockwise" role="img" aria-label="Back to about now"></i></strong></button>
                 </template>
             </div>
-            <p class="spot-note">The map says the time in UTC, the button in Italian time. <a v-bind:href="src" target="_blank" rel="noopener">Full map</a>,
+            <p class="spot-note">The map says the time in UTC, the button in Italian time. Maps are darker at night. <a v-bind:href="src" target="_blank" rel="noopener">Full map</a>,
                 from <a href="https://www.lamma.toscana.it/" target="_blank" rel="noopener">Consorzio LaMMA</a>.</p>
         </div>`,
     computed: {
@@ -78,6 +78,7 @@ Vue.component('lamma-crop', {
         covered() { return this.asked >= 1 && this.asked <= this.forecast.steps; },
         tick() { return this.covered ? this.asked : this.start; },
         shown() { return lammaTime(this.forecast.run, this.tick); },
+        night() { return isNight(this.forecast.run + (this.tick - 1) * HOUR, this.at); },
         missed() { return this.time === null || this.covered ? null : lammaTime(this.time, 1); },
         scale() { return LAMMA_SCALES[this.layer]; },
         crop() {

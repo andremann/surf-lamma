@@ -15,7 +15,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p"
         crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="./css/style.css?v=3b511111">
+    <link rel="stylesheet" href="./css/style.css?v=e36f8511">
     <link rel="stylesheet" href="./css/xmas.css?v=14b746e3">
     <title>Classic view · Surf LaMMA</title>
     <!-- The preview of links in WhatsApp and the like. It is the same for every
@@ -58,7 +58,7 @@
         <section aria-label="LaMMA maps">
             <div class="maps">
                 <forecast-map v-for="(map, i) in maps" v-bind:key="i" v-bind:title="map.title"
-                    v-bind:src="map_url(map.layer, tick)" v-bind:next="map_url(map.layer, tick + 1)"></forecast-map>
+                    v-bind:src="map_url(map.layer, tick)" v-bind:next="map_url(map.layer, tick + 1)" v-bind:night="night"></forecast-map>
             </div>
             <!-- Stays at the bottom of the screen while the maps are in view -->
             <div class="controls">
@@ -101,7 +101,7 @@
     <script src="./js/compare.js?v=706a1742"></script>
     <script src="./js/live-icons.js?v=36592d94"></script>
     <script src="./js/lamma.js?v=5ae1ac42"></script>
-    <script src="./js/app.js?v=76367ef2"></script>
+    <script src="./js/app.js?v=63f76747"></script>
 </body>
 
 </html>
