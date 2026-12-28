@@ -96,7 +96,9 @@
 .coming-up li.rough, .coming-up li.rough a:not(:hover) { color: #6f8794; }
 .coming-up li.rough b { font-weight: 400; }
 .coming-up .rough .key { border-color: color-mix(in srgb, var(--box) 45%, #fff); }
-.coming-up .help { margin-right: auto; padding: .6rem .4rem; border: 0; background: none; color: var(--quiet); font-size: .8rem; line-height: 1; white-space: nowrap; }
+/* Like that of the Compare table, see .compare-help in style.css */
+.coming-up .help { display: flex; align-items: center; gap: .35rem; min-height: 2.25rem; margin: 0 auto 0 .75rem; padding: 0; border: 0; background: none; color: var(--sea); white-space: nowrap; }
+.coming-up .help span { text-decoration: underline; text-underline-offset: .15em; }
 .coming-up .help:hover, .coming-up .help[aria-expanded=true] { color: var(--mark); }
 .coming-up .explained { padding-bottom: .5rem; color: var(--quiet); }
 .coming-up .explained p { margin: 0 0 .4rem; }
@@ -106,7 +108,10 @@
   .coming-up h2 { font-size: .95rem; }
   .coming-up .long { display: none; }
   .coming-up .short { display: inline; }
-  .coming-up .help { padding-inline: .3rem 0; font-size: .75rem; }
+  /* Only the icon, which has a title */
+  .coming-up .help { margin-left: 0; }
+  .coming-up .help span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .coming-up .help .bi { padding: .5rem; font-size: 1.2rem; }
 }
 
 .place-title { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }

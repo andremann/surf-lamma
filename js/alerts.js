@@ -299,7 +299,7 @@ Vue.component('coming-up', {
                 <div>
                     <header>
                         <h2>Good hours<span class="long"> in the</span><span class="short">,</span> next {{ days }} days</h2>
-                        <button type="button" class="help" v-bind:aria-expanded="String(help)" v-on:click="explain">(how to read)</button>
+                        <button type="button" class="help" title="How to read the alerts" v-bind:aria-expanded="String(help)" v-on:click="explain"><i class="bi bi-info-circle" aria-hidden="true"></i> <span>How to read this</span></button>
                         <button type="button" class="btn-close" aria-label="Close" v-on:click="$refs.list.close()"></button>
                     </header>
                     <div v-if="help" class="explained">
