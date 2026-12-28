@@ -109,6 +109,7 @@ new Vue({
         id: null,
         chosen: 'Compare', // the label of a Windguru widget, Compare or LaMMA
         hour: null, // the hour marked in the Compare table
+        model: null, // that of the last mark, also when it is gone
         layer: 'wind10', // of the LaMMA tab, as is the time, which follows the marked hour
         time: null,
         wind: false, // the moving wind on the map, see wind.js
@@ -188,6 +189,16 @@ new Vue({
             const [time, before] = [markTime(mark), markTime(this.hour)];
             if (time !== null || this.time === before) this.time = time;
             this.hour = mark;
+            if (mark) this.model = mark.split('@')[0];
+        },
+        // Moves the LaMMA maps to a time, or to about now, and the mark in the Compare
+        // table goes with them. It stays in its model; without one it goes in the mix,
+        // or in the model that reaches furthest. The table does not have older hours.
+        move(time) {
+            this.time = time;
+            const hidden = !this.model || this.model === MIX.label && !this.block.shown;
+            const model = !hidden ? this.model : this.block.shown ? MIX.label : MODELS[MODELS.length - 1].label;
+            this.hour = time !== null && time > Date.now() - COMPARE_PAST * HOUR ? model + '@' + hourText(time) : null;
         },
         open(id) { location.hash = id ? this.link(id) : ''; },
         // Everything back to about now: the Compare table, the LaMMA maps and the wind
@@ -241,11 +252,10 @@ new Vue({
             this.id = PLACES.some(place => place.id === id) ? id : null;
             if (!this.id) return;
             this.chosen = TABS.find(name => name === tab) || 'Compare';
-            this.follow(readMark(tab));
             if (this.chosen === 'LaMMA') {
                 this.layer = (LAMMA_LAYERS.find(layer => layer.slug === slug) || LAMMA_LAYERS[0]).id;
-                this.time = readHour(hour) || null;
-            }
+                this.move(readHour(hour) || null);
+            } else this.follow(readMark(tab));
             // A mistyped address is put right, even if nothing else changed
             if (location.hash !== this.address) history.replaceState(null, '', this.address);
         },

@@ -109,7 +109,7 @@
                 <model-compare ref="compare" v-else-if="tab === 'Compare'" v-bind:key="'compare' + place.id" v-bind:at="place.at"
                     v-bind:mark="hour" v-on:update:mark="follow($event); chosen = 'Compare'"></model-compare>
                 <lamma-crop v-else v-bind:key="'lamma' + place.id" v-bind:at="place.at" v-bind:name="place.name"
-                    v-bind:layer.sync="layer" v-bind:time.sync="time"></lamma-crop>
+                    v-bind:layer.sync="layer" v-bind:time="time" v-on:update:time="move"></lamma-crop>
             </template>
         </section>
     </main>
@@ -126,7 +126,7 @@
     <script src="./js/map-places.js?v=5f78e674"></script>
     <script src="./js/alerts.js?v=86ea49f1"></script>
     <script src="./js/wind.js?v=925f57ac"></script>
-    <script src="./js/map.js?v=aaaeec06"></script>
+    <script src="./js/map.js?v=960319c9"></script>
 </body>
 
 </html>
