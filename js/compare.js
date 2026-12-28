@@ -69,8 +69,7 @@ const COMPARE_PAST = 2; // hours shown before the current one, if they are of to
 // Each of `waves` is enough: longer waves may be a little lower.
 const PROMISING = { waves: [{ height: .5, period: 8 }, { height: .6, period: 7 }], wind: 10, landWind: 18 };
 // The same for windsurfing and wingfoiling, in knots: enough wind without the
-// gusts, or a little less with good gusts, which gets a dashed box if there is
-// nothing better next to it
+// gusts, or a little less with good gusts: borderline, the dashed part of a box
 const WINDY = { wind: 12, gustyWind: 11, gusts: 15 };
 
 // Good hours in a row need at least this many by day to count
@@ -111,9 +110,10 @@ function isNight(moment, at) {
     return height < -.833 * rad;
 }
 
-// Which hours of a model are promising: `good` for surfing, `solid` for wind sports
-// and `gusty` for wind sports with the gusts only. `hours` say if they are at
-// night, and `get` gives the function from an hour to the value of a field.
+// Which hours of a model are promising: `good` for surfing, `windy` for wind sports.
+// `gusty` are the windy hours that only the gusts make good, and `solid` the runs of
+// windy hours that are not all gusty. `hours` say if they are at night, and `get`
+// gives the function from an hour to the value of a field.
 // The boxes of the table and the alerts of the map both come from here.
 function judge(hours, get) {
     // By day, plus the hour before sunrise and the one after sunset if the
@@ -131,11 +131,12 @@ function judge(hours, get) {
     const good = lit(hours.map((hour, i) => promising(height(i), period(i), speed(i), direction(i))));
     const enough = hours.map((hour, i) => Math.round(speed(i)) >= WINDY.wind);
     const windy = lit(hours.map((hour, i) => enough[i] || (Math.round(speed(i)) >= WINDY.gustyWind && Math.round(gusts(i)) >= WINDY.gusts)));
-    // Hours that only the gusts make good, with no better ones in the same run
-    const gusty = windy.map((mark, i) => {
-        return mark && !enough.slice(...run(windy, i)).includes(true);
-    });
-    return { good: good, solid: windy.map((mark, i) => mark && !gusty[i]), gusty: gusty };
+    return {
+        good: good,
+        windy: windy,
+        gusty: windy.map((mark, i) => mark && !enough[i]),
+        solid: windy.map((mark, i) => mark && enough.slice(...run(windy, i)).includes(true))
+    };
 }
 
 function shade(scale, value) {
@@ -345,20 +346,19 @@ function compareTable([wind, waves], at) {
             const values = sources[from] && model[from] && sources[from][field + '_' + dataName(model, from)];
             return i => values ? values[places[from][i]] : null;
         };
-        const { good, solid, gusty } = judge(hours, get);
+        const { good, windy, gusty } = judge(hours, get);
         // What to say about each hour, if anything
-        const tips = hours.map((hour, i) => [good[i] && 'surfing', solid[i] && 'windsurfing and wingfoiling', gusty[i] && 'windsurfing and wingfoiling with the gusts'].filter(Boolean).join(', ')).map(tip => tip ? 'Promising for ' + tip : null);
-        // A box around the wave or wind rows of each run of promising hours
-        const box = (name, marks, fields) => {
+        const tips = hours.map((hour, i) => [good[i] && 'surfing', windy[i] && 'windsurfing and wingfoiling' + (gusty[i] ? ' with the gusts' : '')].filter(Boolean).join(', ')).map(tip => tip ? 'Promising for ' + tip : null);
+        // A box around the wave or wind rows of each run of promising hours, dashed
+        // where they are gusty
+        const box = (name, marks, fields, dashed) => {
             const boxed = rows.filter(row => fields.includes(row.parameter.field));
             boxed.forEach((row, line) => row.cells.forEach((cell, i) => {
-                if (marks[i]) cell.box = ['box', name, line === 0 && 'top', line === boxed.length - 1 && 'bottom', !marks[i - 1] && 'left', !marks[i + 1] && 'right'].filter(Boolean).join(' ');
+                if (marks[i]) cell.box = ['box', name, dashed && dashed[i] && 'gusty', line === 0 && 'top', line === boxed.length - 1 && 'bottom', !marks[i - 1] && 'left', !marks[i + 1] && 'right'].filter(Boolean).join(' ');
             }));
         };
         box('surfing', good, ['wave_height', 'wave_period', 'wave_direction']);
-        const windRows = ['wind_speed_10m', 'wind_gusts_10m', 'wind_direction_10m'];
-        box('windsurfing', solid, windRows);
-        box('windsurfing gusty', gusty, windRows);
+        box('windsurfing', windy, ['wind_speed_10m', 'wind_gusts_10m', 'wind_direction_10m'], gusty);
         // How much each wind model counts in the mix
         const mixed = model === MIX && places.wind.map(index => 'Wind: ' + shares[index].map(({ name, part }) => MODELS.find(one => one.wind === name).label + ' ' + Math.round(part * 100) + '%').join(', '));
         return { model: model, rows: rows, tips: tips, titles: mixed ? tips.map((tip, i) => (tip ? tip + '. ' : '') + mixed[i]) : tips };
@@ -397,7 +397,7 @@ Vue.component('compare-help', {
                     <ul>
                         <li><span class="key surfing">Surfing</span> waves from {{ promising.waves.map(least => least.height + ' m and ' + least.period + ' s').join(', or ') }}, with wind up to {{ promising.wind }} knots, or {{ promising.landWind }} from the land.</li>
                         <li><span class="key windsurfing">Windsurfing and wingfoiling</span> wind from {{ windy.wind }} knots.</li>
-                        <li><span class="key windsurfing gusty">Borderline</span> wind from {{ windy.gustyWind }} knots with gusts from {{ windy.gusts }}.</li>
+                        <li><span class="key windsurfing gusty">Borderline</span> the dashed part of a box: wind from {{ windy.gustyWind }} knots with gusts from {{ windy.gusts }}.</li>
                         <li>For at least {{ hours }} hours in a row by day, plus the hour before sunrise and the one after sunset if the daytime hour next to them is good too.</li>
                     </ul>
                     <h3>The table</h3>
