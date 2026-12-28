@@ -72,7 +72,7 @@ const COAST = {
     grid: { south: 42.3, north: 44.1, west: 9.3, east: 11.7, rows: 13, cols: 13 },
     // The known surf spots: only these have alerts for surf
     surf: ['Marina-di-Pisa', 'Tirrenia', '3P', 'Antignano', 'Maroccone', 'Quercianella', 'Quercetano', 'Rosignano', 'Lillatro', 'Sanvi', 'Baratti'],
-    // Places without alerts: never, or not on a day when the place given here has one
-    // for the same sport
-    skip: { Calignaia: 'always', Antignano: '3P', Maroccone: '3P', Chioma: 'Quercianella' }
+    // Places without alerts for wind: never, or not on a day when the place given here
+    // has one. Those for surf depend only on the list above.
+    skip: { Calignaia: 'always', Maroccone: '3P', Chioma: 'Quercianella' }
 };

@@ -254,6 +254,7 @@ function comingAlerts(alerts, all) {
     // Without a trust, for lack of data, they stay
     const likely = coming.filter(alert => alert.trust === null || alert.trust >= ALERT_LEAST);
     return likely.filter(alert => {
+        if (alert.kind === 'surf') return true;
         const instead = COAST.skip[alert.place];
         return instead !== 'always' && !likely.some(other => other.place === instead && other.day === alert.day && other.kind === alert.kind);
     });
