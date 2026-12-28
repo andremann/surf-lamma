@@ -128,7 +128,7 @@ function advice(place, hours) {
 
 new Vue({
     el: '#domani',
-    data: { status: 'loading', date: null, ranked: [], enough: WINDY.wind }, // loading | ready | error
+    data: { status: 'loading', date: null, ranked: [], enough: WINDY.wind, named: false }, // loading | ready | error
     computed: {
         day() {
             return this.date && new Date(this.date + 'T12:00Z').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -145,9 +145,19 @@ new Vue({
             const best = this.best;
             if (this.status !== 'ready') return { go: true };
             if (!best.windy) return { go: false, title: 'Domani si riposa.', text: 'Vento non ce n\'è abbastanza, da nessuna parte.' };
-            if (best.wind >= 32) return { go: false, title: 'Domani è troppo!', text: 'Vento da burrasca: meglio guardarlo da riva.' };
+            if (best.wind >= 32) return { go: false, storm: true, title: 'Domani è troppo!', text: 'Vento da burrasca: meglio guardarlo da riva.' };
             if (best.agree * 2 <= best.models) return { go: true, title: 'Forse sì:' };
             return { go: true, title: best.wind >= 16 ? 'Si vola:' : 'Si esce:' };
+        },
+        // Wind to go out and waves to surf, by the rule of the Compare table
+        surf() {
+            const sea = this.status === 'ready' && this.verdict.go && this.best.sea;
+            return Boolean(sea) && PROMISING.waves.some(least => Number(sea.meters.toFixed(1)) >= least.height && sea.period >= least.period);
+        },
+        // Who is in the drawing without wind or with too much, and where the head is
+        who() {
+            if (this.verdict.go) return null;
+            return this.verdict.storm ? { name: 'Enrico', at: 'translate(7 -116)' } : { name: 'Fulvio', at: 'translate(-18 -96)' };
         },
         mood() { return this.status === 'ready' ? this.best.sky.mood : 'sunny'; },
         // For the drawing
@@ -162,10 +172,10 @@ new Vue({
     },
     methods: {
         at(one) { return PLACES_TOMORROW.find(place => place.id === one.id).at; },
-        // Higher waves for a rougher sea. Wider than the drawing by one wave on each side, for the movement.
+        // Higher waves for a rougher sea, and the highest with too much wind. Wider than the drawing by one wave on each side, for the movement.
         wave(level, scale) {
             const meters = this.status === 'ready' && this.best.sea ? this.best.sea.meters : .5;
-            const top = Math.min(70, 8 + 24 * meters) * scale;
+            const top = (this.verdict.storm ? 110 : Math.min(70, 8 + 24 * meters)) * scale;
             let path = 'M-300,' + level;
             for (let x = -300; x < 1500; x += 300) path += ' q75,' + -top + ' 150,0 t150,0';
             return path + ' V720 H-300 Z';
