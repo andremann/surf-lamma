@@ -36,6 +36,9 @@ h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform:
 .wave.middle { fill: #1f86a8; }
 .wave.front { fill: var(--sea); animation-duration: 5s; }
 .bob { animation: bob 3.4s ease-in-out infinite; }
+/* Now and then he jumps, with a splash when the foil leaves the water and when it is back */
+.jump { animation: jump 8s linear infinite; }
+.splash { fill: none; stroke: #fff; stroke-width: 9; stroke-linecap: round; opacity: 0; animation: splash 8s linear infinite; }
 .storm .bob { animation: toss 2s ease-in-out infinite; }
 .surf .bob { transform: translate(48px, 4px) rotate(8deg); animation: ride 4s ease-in-out infinite; }
 .breaker { animation: swell 4s ease-in-out infinite; }
@@ -49,10 +52,12 @@ h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform:
 .board { fill: #fff; }
 .wing { fill: var(--mark); }
 .panel { fill: #fff; }
-.foil, .body { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.foil, .fuselage, .body { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
 /* The inflated tubes of the wing */
 .tubes { fill: var(--sand); }
 .foil { stroke-width: 9; }
+.fuselage { stroke-width: 7; }
+.blade { fill: var(--ink); }
 .body { stroke-width: 13; }
 .head { fill: var(--ink); }
 /* Bigger than the head, for fingers. Clicks go through the words and the waves over it. */
@@ -63,6 +68,21 @@ h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform:
 .name text { fill: var(--mark); font-size: 44px; font-weight: 900; font-style: italic; }
 .name path { fill: none; stroke: var(--mark); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes toss { 0%, 100% { transform: translateY(14px) rotate(9deg); } 50% { transform: translateY(-20px) rotate(-11deg); } }
+@keyframes jump {
+  0%, 52% { transform: translateY(0) rotate(0); animation-timing-function: ease-in-out; }
+  59% { transform: translateY(16px) rotate(4deg); animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+  71% { transform: translateY(-140px) rotate(-12deg); animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
+  83% { transform: translateY(10px) rotate(4deg); animation-timing-function: ease-out; }
+  92%, 100% { transform: translateY(0) rotate(0); }
+}
+@keyframes splash {
+  0%, 60% { transform: scale(.3); opacity: 0; }
+  62% { transform: scale(.7); opacity: 1; }
+  68% { transform: scale(1); opacity: 0; }
+  69%, 81% { transform: scale(.3); opacity: 0; }
+  83% { transform: scale(.8); opacity: 1; }
+  91%, 100% { transform: scale(1.3); opacity: 0; }
+}
 @keyframes ride { 0%, 100% { transform: translate(34px, -4px) rotate(5deg); } 50% { transform: translate(66px, 12px) rotate(11deg); } }
 @keyframes swell { 0%, 100% { transform: translateY(5px); } 50% { transform: translateY(-5px); } }
 @keyframes luff { 0%, 100% { transform: rotate(-7deg) scaleY(1); } 50% { transform: rotate(6deg) scaleY(.86); } }
