@@ -126,9 +126,78 @@ function advice(place, hours) {
     };
 }
 
+// The rider without wind: he sits facing it, then lies down and paddles, dragging the
+// wing with his feet, and sits up again. Lengths, and angles in degrees: 0 is to the
+// right and 90 down. The head is from the shoulder. The arms are
+// the angles of the upper two, always opposite when he paddles, and the bend of the elbows. From one pose to the other the legs pass through the water.
+const SITTING = { hip: [23, -17], torso: [53, -82], head: [0, -26], thigh: [50, 214], shin: [40, 127], arms: [120, 120, 67] };
+const LYING = { hip: [36, -18], torso: [70, -162], head: [-20, -20], thigh: [43, -11], shin: [38, 18], arms: [180, 0, -10] };
+const ARM = [28, 30]; // from the shoulder to the elbow, and to the hand
+const CALM_SITS = 7; // seconds, as the others
+const CALM_MOVES = 1.8;
+const CALM_STROKE = 2.6; // a whole turn of the arms
+const CALM_STROKES = 3;
+
+// The drawing after some seconds
+function calmPose(seconds) {
+    const paddles = CALM_STROKE * CALM_STROKES;
+    const time = seconds % (CALM_SITS + 2 * CALM_MOVES + paddles) - CALM_SITS;
+    const part = Math.max(0, Math.min(1, time / CALM_MOVES, (2 * CALM_MOVES + paddles - time) / CALM_MOVES));
+    const lying = part * part * (3 - 2 * part);
+    const turn = Math.max(0, Math.min(paddles, time - CALM_MOVES)) / CALM_STROKE * 360;
+    const now = name => SITTING[name].map((value, i) => value + (LYING[name][i] - value) * lying);
+    const from = ([x, y], [length, angle]) => [x + length * Math.cos(angle * Math.PI / 180), y + length * Math.sin(angle * Math.PI / 180)];
+    const line = points => 'M' + points.map(point => point.map(value => value.toFixed(1)).join(',')).join(' L');
+    const hip = now('hip');
+    const shoulder = from(hip, now('torso'));
+    const knee = from(hip, now('thigh'));
+    const [near, far, bend] = now('arms');
+    // As in the crawl: almost straight to the front and to the back, bent under water, and more over it
+    const arm = angle => {
+        const height = Math.sin((angle - turn) * Math.PI / 180);
+        const elbow = from(shoulder, [ARM[0], angle - turn]);
+        return line([shoulder, elbow, from(elbow, [ARM[1], angle - turn + bend - (lying === 1 ? (height < 0 ? 80 : 40) * height * height : 0)])]);
+    };
+    return {
+        body: line([shoulder, hip, knee, from(knee, now('shin'))]),
+        near: arm(near),
+        far: arm(far),
+        head: now('head').map((value, i) => Number((value + shoulder[i]).toFixed(1)))
+    };
+}
+
+// `head` tells where the head is
+Vue.component('calm-rider', {
+    data: () => ({ pose: calmPose(0) }),
+    template: `
+        <g>
+            <path class="body" v-bind:d="pose.far" />
+            <path class="board" transform="translate(12 0) scale(-1 1)" d="M-84,4 Q-88,-10 -66,-10 L74,-12 Q104,-14 96,-4 Q70,14 -62,14 Q-80,14 -84,4 Z" />
+            <path class="body" v-bind:d="pose.body" />
+            <circle class="head" v-bind:cx="pose.head[0]" v-bind:cy="pose.head[1]" r="15" />
+            <path class="body" v-bind:d="pose.near" />
+        </g>`,
+    watch: {
+        'pose.head'(head, before) { if (String(head) !== String(before)) this.$emit('head', head); }
+    },
+    mounted() {
+        this.$emit('head', this.pose.head);
+        // Only sitting for who does not want things to move
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        let start = null;
+        const draw = now => {
+            if (start === null) start = now;
+            this.pose = Object.freeze(calmPose((now - start) / 1000));
+            this.frame = requestAnimationFrame(draw);
+        };
+        this.frame = requestAnimationFrame(draw);
+    },
+    beforeDestroy() { cancelAnimationFrame(this.frame); }
+});
+
 new Vue({
     el: '#domani',
-    data: { status: 'loading', date: null, ranked: [], enough: WINDY.wind, named: false }, // loading | ready | error
+    data: { status: 'loading', date: null, ranked: [], enough: WINDY.wind, named: false, playing: false, from: 0, head: [30, -96] }, // loading | ready | error
     computed: {
         day() {
             return this.date && new Date(this.date + 'T12:00Z').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -145,7 +214,7 @@ new Vue({
             const best = this.best;
             if (this.status !== 'ready') return { go: true };
             if (!best.windy) return { go: false, title: 'Domani si riposa.', text: 'Vento non ce n\'è abbastanza, da nessuna parte.' };
-            if (best.wind >= 32) return { go: false, storm: true, title: 'Domani è troppo!', text: 'Vento da burrasca: meglio guardarlo da riva.' };
+            if (best.wind >= 32) return { go: false, storm: true, title: 'Domani è troppo!', text: 'Vento da burrasca: meglio guardare il mare da riva.' };
             if (best.agree * 2 <= best.models) return { go: true, title: 'Forse sì:' };
             return { go: true, title: best.wind >= 16 ? 'Si vola:' : 'Si esce:' };
         },
@@ -154,10 +223,12 @@ new Vue({
             const sea = this.status === 'ready' && this.verdict.go && this.best.sea;
             return Boolean(sea) && PROMISING.waves.some(least => Number(sea.meters.toFixed(1)) >= least.height && sea.period >= least.period);
         },
+        // The scene that takes presses
+        flies() { return this.status === 'ready' && this.verdict.go && !this.surf; },
         // Who is in the drawing without wind or with too much, and where the head is
         who() {
             if (this.verdict.go) return null;
-            return this.verdict.storm ? { name: 'Enrico', at: 'translate(7 -116)' } : { name: 'Fulvio', at: 'translate(-18 -96)' };
+            return this.verdict.storm ? { name: 'Enrico', at: 'translate(7 -116)' } : { name: 'Fulvio', at: 'translate(' + this.head.join(' ') + ')' };
         },
         mood() { return this.status === 'ready' ? this.best.sky.mood : 'sunny'; },
         // For the drawing
@@ -171,6 +242,15 @@ new Vue({
         }
     },
     methods: {
+        // Takes over from the height he has now, as he may be jumping
+        press(event) {
+            if (!this.flies || event.button) return;
+            if (this.playing) this.$refs.ride.press();
+            else {
+                this.from = -new DOMMatrix(getComputedStyle(this.$refs.jump).transform).f;
+                this.playing = true;
+            }
+        },
         at(one) { return PLACES_TOMORROW.find(place => place.id === one.id).at; },
         // Higher waves for a rougher sea, and the highest with too much wind. Wider than the drawing by one wave on each side, for the movement.
         wave(level, scale) {
