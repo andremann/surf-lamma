@@ -4,9 +4,9 @@
 name: Alerts
 on:
   schedule:
-    # GitHub skips most of the scheduled runs: with many tries, more hours get one.
-    # Those that come too early stop at once, see below.
-    - cron: '7-57/10 * * * *'
+    # Only a backup, as GitHub skips many scheduled runs: cron-job.org starts this every
+    # hour, with workflow_dispatch. These stop at once if the alerts are fresh, see below.
+    - cron: '47 3,9,15,21 * * *'
   push:
     branches: [main]
     paths: ['js/**', 'tools/alerts.js', '.github/workflows/alerts.yml']

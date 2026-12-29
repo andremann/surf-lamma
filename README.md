@@ -71,7 +71,7 @@ It updates the versions of the files in the pages, so that browsers do not keep 
 
 ### How the alerts are prepared
 
-A [GitHub Action](.github/workflows/alerts.yml) runs [`tools/alerts.js`](tools/alerts.js) and puts the result in the `data` branch, so that the page does not have to work it out. It aims at once an hour. GitHub skips many scheduled runs, so it tries every 10 minutes and stops at once if the alerts are less than 50 minutes old.
+A [GitHub Action](.github/workflows/alerts.yml) runs [`tools/alerts.js`](tools/alerts.js) and puts the result in the `data` branch, so that the page does not have to work it out. [cron-job.org](https://cron-job.org/) starts it every hour, because GitHub skips many scheduled runs. As a backup, GitHub's own schedule tries four times a day, and stops at once if the alerts are less than 50 minutes old.
 
 If the alerts are missing, more than 3 hours old or made with other rules, the page works them out by itself. To try the script (it needs Node.js):
 
