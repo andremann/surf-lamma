@@ -64,6 +64,7 @@ const WINDY_SPOTS = [
 const COAST = {
     id: 'livorno',
     home: '3P', // the spot the home button of the map goes to
+    logo: { file: './crew.svg', name: '3 Bridges Crew' }, // next to it on the map
     land: [10, 130], // wind from the land, in degrees: right for a coast facing west to south-west
     order: at => at[0] - at[1] / 2, // down the coast, which runs south-east: by latitude alone Salivoli would come after Perelli and Carbonifera
     // The cell of the grid of the ECMWF runs, of a quarter of a degree, on the side of the sea

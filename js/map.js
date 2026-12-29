@@ -301,6 +301,12 @@ new Vue({
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         }).addTo(this.map);
+        if (COAST.logo) {
+            L.marker(PLACES.find(place => place.id === COAST.home).at, {
+                icon: L.divIcon({ className: 'logo', html: '<img src="' + COAST.logo.file + '" alt="' + COAST.logo.name + '">', iconSize: [0, 0] }),
+                interactive: false, keyboard: false, zIndexOffset: -10000
+            }).addTo(this.map);
+        }
         this.pins = {};
         PLACES.forEach(place => {
             const icon = place.has.includes('webcam') ? 'webcam' : place.has.length ? 'graph-up' : 'water';
