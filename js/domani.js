@@ -228,7 +228,7 @@ new Vue({
         // Who is in the drawing without wind or with too much, and where the head is
         who() {
             if (this.verdict.go) return null;
-            return this.verdict.storm ? { name: 'Enrico', at: 'translate(7 -116)' } : { name: 'Fulvio', at: 'translate(' + this.head.join(' ') + ')' };
+            return this.verdict.storm ? { name: 'Enrico', at: 'translate(7 -116)' } : { name: 'Fulvio', at: 'translate(' + this.head.join(' ') + ')', says: '#@%&?!' };
         },
         mood() { return this.status === 'ready' ? this.best.sky.mood : 'sunny'; },
         // For the drawing

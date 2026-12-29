@@ -65,6 +65,10 @@ h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform:
 .blade { fill: var(--ink); }
 .body { stroke-width: 13; }
 .head { fill: var(--ink); }
+/* Out of his mouth */
+.says { animation: pop .3s cubic-bezier(.3, 1.6, .6, 1); }
+.says path { fill: #fff; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+.says text { fill: var(--mark); font-size: 19px; font-weight: 900; font-style: italic; }
 /* Bigger than the head, for fingers. Clicks go through the words and the waves over it. */
 .touch { fill: none; pointer-events: all; -webkit-tap-highlight-color: transparent; }
 .words, .wave { pointer-events: none; }
