@@ -100,6 +100,50 @@ Vue.component('lamma-crop', {
     }
 });
 
+// What the pins, the buttons and the colours of the map mean. The info button opens it.
+Vue.component('map-help', {
+    data: () => ({ days: ALERT_DAYS, trusted: ALERT_TRUSTED * 100, home: PLACES.find(place => place.id === COAST.home).name,
+        speeds: [5, 10, 15, 20, 25, 30, 40].map(knots => ({ knots: knots, color: shade(WIND_SCALE, knots) })) }),
+    template: `
+        <div class="map-help">
+            <!-- A click on the dialog itself is one outside its content -->
+            <dialog ref="help" aria-label="How to read the map" v-on:click.self="$refs.help.close()">
+                <div>
+                    <header>
+                        <h2>How to read the map</h2>
+                        <button type="button" class="btn-close" aria-label="Close" v-on:click="$refs.help.close()"></button>
+                    </header>
+                    <h3>The spots</h3>
+                    <ul class="legend">
+                        <li><span class="pin"><i class="bi bi-webcam" aria-hidden="true"></i></span> With a webcam, and maybe a wind station</li>
+                        <li><span class="pin"><i class="bi bi-graph-up" aria-hidden="true"></i></span> With a wind station only</li>
+                        <li><span class="pin"><i class="bi bi-water" aria-hidden="true"></i></span> With forecasts only</li>
+                        <li><span class="pin open"><i class="bi bi-water" aria-hidden="true"></i></span> The spot that is open</li>
+                    </ul>
+                    <p>Click or tap a spot to open it. Zoom in if you see only dots.</p>
+                    <h3>The rings: good hours in the next {{ days }} days</h3>
+                    <ul class="legend">
+                        <li><span class="pin surf"></span> Surf</li>
+                        <li><span class="pin wind"></span> Wind</li>
+                        <li><span class="pin surf wind"></span> Both, not always at the same time</li>
+                        <li><span class="pin surf wind surf-rough wind-rough"></span> Paler: less sure, with a trust below {{ trusted }}%</li>
+                    </ul>
+                    <p>With a mouse, stay on a spot to see when. Coming up has the whole list.</p>
+                    <h3>The buttons</h3>
+                    <ul class="legend">
+                        <li><i class="bi bi-house-fill" aria-hidden="true"></i> Opens {{ home }}, and goes back to now</li>
+                        <li><i class="bi bi-wind" aria-hidden="true"></i> Shows the wind: the streaks move with it, and the colours are its speed</li>
+                    </ul>
+                    <div class="speeds"><span v-for="speed in speeds" v-bind:key="speed.knots" v-bind:style="{background: speed.color}">{{ speed.knots }}</span> knots</div>
+                    <p>Play the wind or drag its slider to see the next days. It also goes to the hour marked in the Compare table.</p>
+                </div>
+            </dialog>
+        </div>`,
+    methods: {
+        show() { this.$refs.help.showModal(); }
+    }
+});
+
 new Vue({ el: '#site-menu', data: { live: LIVE_LINKS } });
 
 const TABS = ['Compare', 'LaMMA'].concat(...PLACES.map(place => place.widgets.map(widget => widget.label)));
@@ -247,6 +291,30 @@ new Vue({
                 return bar;
             };
             control.addTo(this.map);
+            this.addInfo();
+        },
+        // Under the others, or in the other corner on a phone, where the map is too low for one more
+        addInfo() {
+            const phone = window.matchMedia('(max-width: 767.98px)');
+            const corner = () => phone.matches ? 'topright' : 'topleft';
+            const control = L.control({ position: corner() });
+            control.onAdd = () => {
+                const bar = L.DomUtil.create('div', 'leaflet-bar');
+                const info = L.DomUtil.create('a', 'info', bar);
+                info.href = '#';
+                info.title = 'How to read the map';
+                info.setAttribute('role', 'button');
+                info.setAttribute('aria-label', info.title);
+                info.innerHTML = '<i class="bi bi-info-lg" aria-hidden="true"></i>';
+                L.DomEvent.disableClickPropagation(bar);
+                L.DomEvent.on(info, 'click', event => {
+                    L.DomEvent.preventDefault(event);
+                    this.$refs.help.show();
+                });
+                return bar;
+            };
+            control.addTo(this.map);
+            phone.addEventListener('change', () => control.setPosition(corner()));
         },
         read() {
             const [id, tab, slug, hour] = decodeURIComponent(location.hash.slice(1)).split('/');

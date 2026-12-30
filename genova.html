@@ -16,8 +16,8 @@
         crossorigin="anonymous"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
-    <link rel="stylesheet" href="./css/style.css?v=e36f8511">
-    <link rel="stylesheet" href="./css/map.css?v=9f7e509c">
+    <link rel="stylesheet" href="./css/style.css?v=f1113c8d">
+    <link rel="stylesheet" href="./css/map.css?v=e37702d2">
     <link rel="stylesheet" href="./css/xmas.css?v=14b746e3">
     <title>Surf LaMMA Genova</title>
     <!-- The preview of links in WhatsApp and the like. It is the same for every
@@ -60,6 +60,7 @@
         <div id="map" role="region" aria-label="Map of the spots"></div>
         <wind-map ref="wind" v-bind:on="wind" v-bind:mark="place ? hour : null" v-bind:mixed="mixed"></wind-map>
         <coming-up v-on:change="alerts = $event"></coming-up>
+        <map-help ref="help"></map-help>
         <section class="place-panel" ref="panel" aria-label="Spot details">
             <template v-if="!place">
                 <p class="spot-note">Pick a spot for its webcams, wind stations and forecasts.</p>
@@ -126,7 +127,7 @@
     <script src="./js/map-places.js?v=5f78e674"></script>
     <script src="./js/alerts.js?v=a9f89ed2"></script>
     <script src="./js/wind.js?v=925f57ac"></script>
-    <script src="./js/map.js?v=ccd6fb39"></script>
+    <script src="./js/map.js?v=059dba82"></script>
 </body>
 
 </html>

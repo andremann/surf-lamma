@@ -181,6 +181,23 @@
 /* Home button, under the zoom buttons */
 .leaflet-bar .home { font-size: 1.05rem; }
 
+/* What the map shows, see map-help in map.js */
+.leaflet-bar .info { font-size: 1.05rem; }
+/* Out of the columns of the page */
+.map-help { position: absolute; }
+.map-help dialog { font-size: .9rem; }
+.map-help p { margin: .35rem 0 0; color: var(--quiet); }
+.map-help ul.legend { padding: 0; list-style: none; }
+.map-help .legend li { display: flex; align-items: center; gap: .75rem; min-height: 2.5rem; margin: 0; line-height: 1.35; }
+.map-help .legend li > :first-child { flex: none; width: 30px; text-align: center; }
+.map-help .legend li > .bi { font-size: 1.1rem; }
+.map-help .pin { position: relative; height: 30px; pointer-events: none; }
+/* As small as those with a ring look when zoomed out, to fit in the lines */
+.map-help .legend li > .pin:is(.surf, .wind) { width: 20px; height: 20px; margin-inline: 5px; }
+.map-help .speeds { display: flex; align-items: center; margin-top: .35rem; }
+.map-help .speeds span { width: 2.2rem; line-height: 1.6rem; text-align: center; }
+.map-help .speeds span:last-of-type { margin-right: .5rem; }
+
 /* The wind, see wind.js. Multiplied, the names on the map stay readable; the map is
    grey, or its blue and green would change the colours. */
 .windy .leaflet-tile { filter: grayscale(1) brightness(1.12); }
