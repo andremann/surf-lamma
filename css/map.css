@@ -181,6 +181,35 @@
 /* Home button, under the zoom buttons */
 .leaflet-bar .home { font-size: 1.05rem; }
 
+/* A button like that of the alerts, on the sea. From behind it come up a wing
+   and a surfboard, and open like a fan. */
+.todays-best { position: absolute; z-index: 1; bottom: 1.75rem; left: 10px; color: var(--ink); text-decoration: none; animation: pin-tip .3s .6s backwards; }
+.todays-best .words { position: relative; display: flex; align-items: center; gap: .35rem; min-height: 2.15rem; padding: 0 .6rem 0 .8rem; border: 2px solid rgba(18, 48, 63, .3); border-radius: 2rem; background: #fff; background-clip: padding-box; font-size: .9rem; font-weight: 700; white-space: nowrap; }
+.todays-best .words .bi { font-size: .7rem; -webkit-text-stroke: 1px; }
+/* Cut at the middle of the button, which covers the rest */
+.todays-best .gear { position: absolute; bottom: 50%; left: 50%; width: 6.25rem; margin-left: -3rem; clip-path: inset(-3rem -3rem 0); pointer-events: none; }
+.todays-best svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 1px 1px rgba(18, 48, 63, .45)); }
+.todays-best .fan { animation: gear-up .5s .9s ease-out backwards; }
+.todays-best .fan > g { animation: gear-open .8s 1.3s cubic-bezier(.3, 1.5, .6, 1) backwards; }
+.todays-best .wing { transform: rotate(-23deg); }
+.todays-best .surfboard { transform: rotate(20deg); }
+.todays-best .outline { fill: #fff; stroke: var(--sea); stroke-width: 6; }
+.todays-best .stringer { fill: none; stroke: var(--sea); stroke-width: 4; }
+.todays-best .stripe, .todays-best .cloth { fill: var(--mark); }
+.todays-best .panel { fill: #fff; }
+.todays-best .tubes { fill: var(--sand); }
+.todays-best:hover { color: var(--ink); }
+.todays-best:hover .words { background-color: var(--water); }
+@keyframes gear-up { from { transform: translateY(230px); } }
+@keyframes gear-open { from { transform: rotate(0); } }
+@media (max-width: 767.98px) {
+  /* The panel is under the map, which is 45vh: at its bottom, over the credits */
+  .todays-best { top: calc(45vh - 3.75rem); bottom: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .todays-best, .todays-best .fan, .todays-best .fan > g { animation: none; }
+}
+
 /* What the map shows, see map-help in map.js */
 .leaflet-bar .info { font-size: 1.05rem; }
 /* Out of the columns of the page */

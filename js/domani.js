@@ -1,4 +1,5 @@
-// The hidden page domani.html: where to go tomorrow for the wind, in Italian.
+// The pages domani.html and oggi.html: where to go for the wind tomorrow, or in what is
+// left of today, in Italian. Without wind it is where to surf, if the waves are good. What they show is in day-page.js.
 // For every place and hour it takes the mix of the models in compare.js, and the
 // best run of daylight hours wins.
 
@@ -9,8 +10,15 @@ LIVE_LINKS.filter(link => link.at).forEach(link => {
     if (CANDIDATES.some(place => String(place.at) === String(link.at))) return;
     CANDIDATES.push({ id: link.name.replace(/\W+/g, '-'), name: link.name.replace(/ \d+$/, ''), at: link.at });
 });
-const PLACES_TOMORROW = CANDIDATES.filter(place => !COAST.skip[place.id]);
-const HOME = PLACES_TOMORROW.find(place => place.id === COAST.home);
+const DAY_PLACES = CANDIDATES.filter(place => !COAST.skip[place.id]);
+// The surf spots, whatever they are for the wind, and all those to ask the forecast for
+const SURF_PLACES = CANDIDATES.filter(place => COAST.surf.includes(place.id));
+const ALL_PLACES = CANDIDATES.filter(place => DAY_PLACES.includes(place) || SURF_PLACES.includes(place));
+// Waves above these metres are drawn breaking, and with wind he surfs them however short they are
+const ROLLING = 1.5;
+// Which of the two pages this is
+const TODAY = /oggi/.test(location.pathname);
+const HOME = DAY_PLACES.find(place => place.id === COAST.home);
 
 // Where the land is for the places that do not face west like most of the coast, see
 // COAST.land. Estimates from the map.
@@ -18,6 +26,8 @@ const LANDS = { Baratti: [60, 200], Perelli: [300, 110], Carbonifera: [300, 110]
 
 // How good a wind is, in knots, from 0 to 1, blended in between
 const WIND_VALUE = [[8, 0], [WINDY.wind, .5], [16, .9], [19, 1], [25, 1], [32, .5], [40, 0]];
+// Too much to go out: the mean wind of the best hours, or the strongest gust in them, in knots
+const GALE = { wind: 32, gusts: 40 };
 const WINDS = [['nord', 'Tramontana'], ['nord-est', 'Grecale'], ['est', 'Levante'], ['sud-est', 'Scirocco'],
     ['sud', 'Ostro'], ['sud-ovest', 'Libeccio'], ['ovest', 'Ponente'], ['nord-ovest', 'Maestrale']];
 // The Douglas scale: each name is for waves up to that height
@@ -44,11 +54,12 @@ function skyOf(clouds, rain) {
     return { mood: 'sunny', icon: 'bi-sun-fill', name: 'Sereno' };
 }
 
-// The daylight hours of a day at a place, each with the mix of the models
+// The daylight hours of a day at a place, each with the mix of the models. Of today only
+// those from now on.
 function dayHours(place, wind, waves, date) {
     const winds = MODELS.map(model => model.wind);
     return wind.time.map((time, i) => {
-        if (time.slice(0, 10) !== date || isNight(fromItalian(time), place.at)) return null;
+        if (time.slice(0, 10) !== date || time < italianHour() || isNight(fromItalian(time), place.at)) return null;
         const mixed = field => wind[field + '_mix'][i];
         const speeds = winds.map(name => (wind['wind_speed_10m_' + name] || [])[i]);
         if (!known(mixed('wind_speed_10m')) || !known(mixed('wind_direction_10m'))) return null;
@@ -69,6 +80,12 @@ function dayHours(place, wind, waves, date) {
             * (hour.fromLand ? .85 : 1) * (hour.rain >= .3 ? .85 : 1);
         return hour;
     }).filter(Boolean);
+}
+
+// Whether there is still time to go out on a day: enough daylight hours somewhere
+function daylight(date) {
+    const hours = Array.from({ length: 24 }, (none, i) => date + 'T' + String(i).padStart(2, '0') + ':00').filter(time => time >= italianHour());
+    return DAY_PLACES.some(place => hours.filter(time => !isNight(fromItalian(time), place.at)).length >= PROMISING_HOURS);
 }
 
 // The best run of hours of a day: at least PROMISING_HOURS, and longer is better up
@@ -92,9 +109,27 @@ function bestRun(hours) {
     return best;
 }
 
-// A place with its best hours, in the words of the page
-function advice(place, hours) {
-    const run = bestRun(hours);
+// The best run of hours to surf without a wing, by the rule of the Compare table, or null.
+// Higher and longer waves are better, and clean ones: with little wind, or from the land.
+function surfRun(hours) {
+    const good = hours.map(hour => promising(hour.height, hour.period, hour.wind, hour.direction));
+    let best = null;
+    for (let from = 0; from < hours.length; from++) {
+        let to = from;
+        while (to < hours.length && good[to]) to++;
+        if (to - from >= PROMISING_HOURS) {
+            const values = hours.slice(from, to).map(hour => hour.height ** 2 * hour.period * (hour.fromLand || hour.wind < 6 ? 1 : .8)).sort((a, b) => b - a).slice(0, 4);
+            const value = values.reduce((sum, value) => sum + value, 0);
+            if (!best || value > best.value) best = { from: from, to: to, value: value, windy: false, surf: true };
+        }
+        from = Math.max(from, to - 1);
+    }
+    return best;
+}
+
+// A place with its best hours, in the words of the page: those for the wind, or a run of its own
+function advice(place, hours, found) {
+    const run = found || bestRun(hours);
     if (!run) return null;
     const inside = hours.slice(run.from, run.to);
     const average = field => mean(inside.map(hour => hour[field]).filter(known));
@@ -107,14 +142,14 @@ function advice(place, hours) {
     const models = MODELS.map((model, m) => mean(inside.map(hour => hour.speeds[m]).filter(known))).filter(known);
     const landward = inside.filter(hour => hour.fromLand).length * 2 > inside.length;
     return {
-        id: place.id, name: place.name, value: run.value, windy: run.windy, away: distance(place.at, HOME.at),
+        id: place.id, name: place.name, value: run.value, windy: run.windy, surf: Boolean(run.surf), away: distance(place.at, HOME.at),
         from: label(inside[0].time), to: String(Number(label(inside[inside.length - 1].time)) + 1),
-        wind: Math.round(average('wind')), gusts: gusts, degrees: degrees, windFrom: windOf(degrees)[0], windName: windOf(degrees)[1],
+        wind: Math.round(average('wind')), gusts: gusts, gale: run.windy && (Math.round(average('wind')) >= GALE.wind || gusts >= GALE.gusts), degrees: degrees, windFrom: windOf(degrees)[0], windName: windOf(degrees)[1],
         sea: height === null ? null : { height: height.toFixed(1).replace('.', ','), meters: height, period: Math.round(average('period')), name: SEAS.find(([top]) => height <= top)[1] },
         air: Math.round(average('air')), sky: skyOf(average('clouds'), rain / inside.length), rain: rain >= .1 ? rain.toFixed(1).replace('.', ',') : null,
         agree: models.filter(wind => Math.round(wind) >= WINDY.wind).length, models: models.length,
         hours: hours.map((hour, i) => ({
-            label: label(hour.time), wind: Math.round(hour.wind), degrees: hour.direction, from: windOf(hour.direction)[0],
+            label: label(hour.time), wind: Math.round(hour.wind), height: known(hour.height) ? hour.height : 0, degrees: hour.direction, from: windOf(hour.direction)[0],
             sky: skyOf(hour.clouds, hour.rain), inside: i >= run.from && i < run.to
         })),
         warnings: [
@@ -123,6 +158,19 @@ function advice(place, hours) {
             height > 2.5 && 'Mare grosso: solo per esperti.'
         ].filter(Boolean),
         link: './#' + place.id + '/Mix@' + hourText(fromItalian(inside[0].time))
+    };
+}
+
+// What the weather is like now at a place, for the drawing when the day is over
+function weatherNow(wind, waves) {
+    const now = italianHour();
+    const at = source => field => source ? source[field + '_mix'][source.time.indexOf(now)] : null;
+    const [air, sea] = [at(wind), at(waves)];
+    if (!known(air('wind_speed_10m'))) return null;
+    return {
+        wind: Math.round(air('wind_speed_10m')), degrees: air('wind_direction_10m'), windFrom: windOf(air('wind_direction_10m'))[0],
+        sky: skyOf(air('cloud_cover'), air('precipitation') || 0),
+        sea: known(sea('wave_height')) ? { meters: sea('wave_height'), height: sea('wave_height').toFixed(1).replace('.', ',') } : null
     };
 }
 
@@ -197,7 +245,8 @@ Vue.component('calm-rider', {
 
 new Vue({
     el: '#domani',
-    data: { status: 'loading', date: null, ranked: [], enough: WINDY.wind, named: false, playing: false, from: 0, head: [30, -96] }, // loading | ready | error
+    template: DAY_PAGE,
+    data: { today: TODAY, status: 'loading', date: null, ranked: [], enough: WINDY.wind, named: false, playing: false, from: 0, head: [30, -96], now: null, asked: null, sun: 0, home: HOME.name }, // loading | ready | over (it is getting dark) | error
     computed: {
         day() {
             return this.date && new Date(this.date + 'T12:00Z').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -207,33 +256,48 @@ new Vue({
         others() {
             return this.ranked.slice(1).reduce((chosen, one) => {
                 const far = [this.best].concat(chosen).every(other => distance(this.at(one), this.at(other)) >= 10);
-                return one.windy && far && chosen.length < 2 ? chosen.concat(one) : chosen;
+                return one.windy === this.best.windy && (one.windy || one.surf) && one.gale === this.best.gale && far && chosen.length < 2 ? chosen.concat(one) : chosen;
             }, []);
         },
         verdict() {
             const best = this.best;
+            if (this.status === 'over') return { go: false, title: 'Per oggi è finita.', text: (this.light === 'night' ? 'È buio' : 'Il sole se ne va') + ': se ne riparla domani.' };
             if (this.status !== 'ready') return { go: true };
-            if (!best.windy) return { go: false, title: 'Domani si riposa.', text: 'Vento non ce n\'è abbastanza, da nessuna parte.' };
-            if (best.wind >= 32) return { go: false, storm: true, title: 'Domani è troppo!', text: 'Vento da burrasca: meglio guardare il mare da riva.' };
+            const day = this.today ? 'Oggi' : 'Domani';
+            if (best.surf) return { go: true, title: 'Si surfa:' };
+            if (!best.windy) return { go: false, title: day + ' si riposa.', text: (this.today ? 'Da adesso in poi vento' : 'Vento') + ' non ce n\'è abbastanza, da nessuna parte.' };
+            if (best.gale) return { go: false, storm: true, title: day + ' è troppo!', text: 'Vento da burrasca: meglio guardare il mare da riva.' };
             if (best.agree * 2 <= best.models) return { go: true, title: 'Forse sì:' };
             return { go: true, title: best.wind >= 16 ? 'Si vola:' : 'Si esce:' };
         },
-        // Wind to go out and waves to surf, by the rule of the Compare table
+        // Waves to surf, with the wing if there is wind to go out: by the rule of the Compare table
         surf() {
+            if (this.status === 'ready' && this.best.surf) return true;
             const sea = this.status === 'ready' && this.verdict.go && this.best.sea;
-            return Boolean(sea) && PROMISING.waves.some(least => Number(sea.meters.toFixed(1)) >= least.height && sea.period >= least.period);
+            return Boolean(sea) && (this.rolling > 0 || PROMISING.waves.some(least => Number(sea.meters.toFixed(1)) >= least.height && sea.period >= least.period));
+        },
+        // The size of the breaking waves in the drawing, or 0 without them. By the height as shown.
+        rolling() {
+            const meters = this.shown && this.shown.sea ? Number(this.shown.sea.meters.toFixed(1)) : 0;
+            return meters > ROLLING ? Math.min(1.5, .6 + .25 * meters) : 0;
         },
         // The scene that takes presses
         flies() { return this.status === 'ready' && this.verdict.go && !this.surf; },
         // Who is in the drawing without wind or with too much, and where the head is
         who() {
-            if (this.verdict.go) return null;
+            if (this.verdict.go || this.light) return null;
             return this.verdict.storm ? { name: 'Enrico', at: 'translate(7 -116)' } : { name: 'Fulvio', at: 'translate(' + this.head.join(' ') + ')', says: '#@%&?!' };
         },
-        mood() { return this.status === 'ready' ? this.best.sky.mood : 'sunny'; },
+        // The weather in the drawing: that of the best hours, or the one of now when the day is over
+        shown() { return this.status === 'ready' ? this.best : this.status === 'over' ? this.now : null; },
+        mood() { return this.shown ? this.shown.sky.mood : 'sunny'; },
+        // When the day is over: it is dark when the sun is 6 degrees down
+        light() { return this.status !== 'over' ? null : this.sun < -6 ? 'night' : 'sunset'; },
+        // The sun goes down to the horizon, and then quickly behind it
+        sunLevel() { return this.light && { '--sun': Math.round(this.sun > 0 ? Math.max(190, 490 - 14 * this.sun) : Math.min(720, 490 - 130 * this.sun)) + 'px' }; },
         // For the drawing
-        knots() { return this.status === 'ready' ? this.best.wind : 10; },
-        toLeft() { return this.status === 'ready' && this.best.degrees < 180; }, // the wind comes from the east
+        knots() { return this.shown ? this.shown.wind : this.status === 'over' ? 4 : 10; },
+        toLeft() { return Boolean(this.shown) && this.shown.degrees < 180; }, // the wind comes from the east
         streaks() { return Math.min(16, Math.round(this.knots / 2)); },
         streakTime() { return Math.max(1.2, 40 / Math.max(5, this.knots)); },
         clouds() {
@@ -251,22 +315,42 @@ new Vue({
                 this.playing = true;
             }
         },
-        at(one) { return PLACES_TOMORROW.find(place => place.id === one.id).at; },
+        at(one) { return ALL_PLACES.find(place => place.id === one.id).at; },
         // Higher waves for a rougher sea, and the highest with too much wind. Wider than the drawing by one wave on each side, for the movement.
         wave(level, scale) {
-            const meters = this.status === 'ready' && this.best.sea ? this.best.sea.meters : .5;
+            const meters = this.shown && this.shown.sea ? this.shown.sea.meters : .5;
             const top = (this.verdict.storm ? 110 : Math.min(70, 8 + 24 * meters)) * scale;
             let path = 'M-300,' + level;
             for (let x = -300; x < 1500; x += 300) path += ' q75,' + -top + ' 150,0 t150,0';
             return path + ' V720 H-300 Z';
         },
+        lookOut() { this.sun = sunHeight(Date.now(), HOME.at); },
+        // The weather of now close to home. Without an answer the drawing has a calm evening.
+        askNow() {
+            this.asked = italianHour();
+            const days = { forecast_days: COMPARE_DAYS };
+            return Promise.all([
+                alertData('api', 'forecast', [HOME.at], 'wind', Object.assign({ wind_speed_unit: 'kn', hourly: ALERT_FIELDS.wind.concat('cloud_cover', 'precipitation') }, days)),
+                alertData('marine-api', 'marine', [HOME.at], 'waves', days).catch(() => [null])
+            ]).then(([[wind], [waves]]) => {
+                addMix(wind, 'wind', italianHour(), undefined, [{ field: 'cloud_cover' }]);
+                if (waves) addMix(waves, 'waves', italianHour());
+                this.now = Object.freeze(weatherNow(wind, waves));
+            }).catch(() => {});
+        },
         load(ahead) {
-            const days = ahead || 1;
+            const days = ahead === undefined ? this.today ? 0 : 1 : ahead;
             this.status = 'loading';
             // Noon does not depend on the change to summer time
             const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
             this.date = new Date(Date.parse(today + 'T12:00Z') + days * 24 * HOUR).toISOString().slice(0, 10);
-            const positions = PLACES_TOMORROW.map(place => place.at);
+            // Only today can be over
+            if (this.today && !daylight(this.date)) {
+                this.lookOut();
+                this.status = 'over';
+                return this.askNow();
+            }
+            const positions = ALL_PLACES.map(place => place.at);
             return Promise.all([
                 alertData('api', 'forecast', positions, 'wind', {
                     wind_speed_unit: 'kn', forecast_days: days + 1,
@@ -281,15 +365,38 @@ new Vue({
                 wind.forEach(one => addMix(one, 'wind', now, lastTimes(allWind, 'wind'), [{ field: 'cloud_cover' }]));
                 if (!allWaves) waves = null;
                 if (waves) waves.forEach(one => addMix(one, 'waves', now, lastTimes(allWaves[0], 'waves')));
-                const ranked = PLACES_TOMORROW.map((place, i) => advice(place, dayHours(place, wind[i], waves && waves[i], this.date))).filter(Boolean);
+                const hoursAt = place => {
+                    const i = ALL_PLACES.indexOf(place);
+                    return dayHours(place, wind[i], waves && waves[i], this.date);
+                };
+                let ranked = DAY_PLACES.map(place => advice(place, hoursAt(place))).filter(Boolean);
                 if (!ranked.length) throw new Error('No data');
-                ranked.sort((a, b) => b.value - a.value);
+                // A place with too much wind comes after any other with enough
+                const order = one => one.windy ? one.gale ? 1 : 2 : 0;
+                ranked.sort((a, b) => order(b) - order(a) || b.value - a.value);
+                if (!ranked[0].windy) {
+                    const surfing = SURF_PLACES.map(place => {
+                        const hours = hoursAt(place);
+                        const run = surfRun(hours);
+                        return run && advice(place, hours, run);
+                    }).filter(Boolean);
+                    if (surfing.length) ranked = surfing.sort((a, b) => b.value - a.value);
+                }
                 // Differences this small mean nothing: the closest to home wins
-                const close = ranked.filter(one => one.windy === ranked[0].windy && one.value >= ranked[0].value * .97).sort((a, b) => a.away - b.away);
+                const close = ranked.filter(one => order(one) === order(ranked[0]) && one.value >= ranked[0].value * .97).sort((a, b) => a.away - b.away);
                 this.ranked = Object.freeze([close[0]].concat(ranked.filter(one => one !== close[0])));
                 this.status = 'ready';
             }).catch(() => { this.status = 'error'; });
         }
     },
-    created() { this.load(); }
+    created() {
+        this.load();
+        // While the page is open the sun goes down, the weather changes every hour, and a new day comes
+        setInterval(() => {
+            if (this.status !== 'over') return;
+            this.lookOut();
+            if (italianHour().slice(0, 10) !== this.date) this.load();
+            else if (italianHour() !== this.asked) this.askNow();
+        }, 60000);
+    }
 });

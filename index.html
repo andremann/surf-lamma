@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
     <link rel="stylesheet" href="./css/style.css?v=f1113c8d">
-    <link rel="stylesheet" href="./css/map.css?v=e37702d2">
+    <link rel="stylesheet" href="./css/map.css?v=7101f4c2">
     <link rel="stylesheet" href="./css/xmas.css?v=14b746e3">
     <title>Surf LaMMA</title>
     <!-- The preview of links in WhatsApp and the like. It is the same for every
@@ -62,6 +62,22 @@
         <wind-map ref="wind" v-bind:on="wind" v-bind:mark="place ? hour : null" v-bind:mixed="mixed"></wind-map>
         <coming-up v-on:change="alerts = $event"></coming-up>
         <map-help ref="help"></map-help>
+        <!-- To the page with the best spot of the day, in Italian. Only on the whole map, and not over the wind. -->
+        <a v-if="!place && !wind" class="todays-best" href="./oggi.html">
+            <!-- A board and the wing of day-page.js, around the point where the fan opens -->
+            <span class="gear" aria-hidden="true"><svg viewBox="0 0 340 190"><g transform="translate(185 230)"><g class="fan">
+                <g class="surfboard">
+                    <path class="outline" d="M0,-215 C17,-215 28,-161 28,-109 V0 H-28 V-109 C-28,-161 -17,-215 0,-215 Z" />
+                    <path class="stripe" d="M-24,-151 H24 V-133 H-24 Z" />
+                    <path class="stringer" d="M0,-211 V0" />
+                </g>
+                <g class="wing"><g transform="rotate(23) translate(-73 -172) rotate(16) scale(.7)">
+                    <path class="cloth" d="M0,8 C66,8 116,48 119,102 Q60,84 0,118 Q-60,84 -119,102 C-116,48 -66,8 0,8 Z" />
+                    <path class="panel" d="M72,24 C100,42 117,70 119,102 Q95,95 72,96 Z M-72,24 C-100,42 -117,70 -119,102 Q-95,95 -72,96 Z" />
+                    <path class="tubes" d="M-121,106 C-138,42 -76,0 0,0 C76,0 138,42 121,106 C112,58 66,22 9,21 L6,118 Q0,128 -6,118 L-9,21 C-66,22 -112,58 -121,106 Z" />
+                </g></g>
+            </g></g></svg></span>
+            <span class="words">Today’s best <i class="bi bi-chevron-right" aria-hidden="true"></i></span></a>
         <section class="place-panel" ref="panel" aria-label="Spot details">
             <template v-if="!place">
                 <p class="spot-note">Pick a spot for its webcams, wind stations and forecasts.</p>
@@ -124,7 +140,7 @@
     <script src="./js/spots.js?v=7a2e0300"></script>
     <script src="./js/live-icons.js?v=36592d94"></script>
     <script src="./js/widgets.js?v=ec365289"></script>
-    <script src="./js/compare.js?v=706a1742"></script>
+    <script src="./js/compare.js?v=3e0c39b3"></script>
     <script src="./js/lamma.js?v=5ae1ac42"></script>
     <script src="./js/map-places.js?v=5f78e674"></script>
     <script src="./js/alerts.js?v=a9f89ed2"></script>

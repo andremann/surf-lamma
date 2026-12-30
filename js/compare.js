@@ -96,8 +96,8 @@ function fromItalian(time) {
     return italianMoments[time];
 }
 
-// Whether the sun is down at a moment. Approximate, to a few minutes.
-function isNight(moment, at) {
+// How many degrees the sun is over the horizon at a moment. Approximate, to a few minutes.
+function sunHeight(moment, at) {
     const days = moment / 864e5 - 10957.5; // since noon of 1 January 2000
     const rad = Math.PI / 180;
     const anomaly = (357.529 + .98560028 * days) * rad;
@@ -106,8 +106,12 @@ function isNight(moment, at) {
     const ascension = Math.atan2(Math.cos(tilt) * Math.sin(longitude), Math.cos(longitude));
     const declination = Math.asin(Math.sin(tilt) * Math.sin(longitude));
     const angle = (280.46062 + 360.98564737 * days + at[1]) * rad - ascension;
-    const height = Math.asin(Math.sin(at[0] * rad) * Math.sin(declination) + Math.cos(at[0] * rad) * Math.cos(declination) * Math.cos(angle));
-    return height < -.833 * rad;
+    return Math.asin(Math.sin(at[0] * rad) * Math.sin(declination) + Math.cos(at[0] * rad) * Math.cos(declination) * Math.cos(angle)) / rad;
+}
+
+// Whether the sun is down
+function isNight(moment, at) {
+    return sunHeight(moment, at) < -.833;
 }
 
 // Which hours of a model are promising: `good` for surfing, `windy` for wind sports.

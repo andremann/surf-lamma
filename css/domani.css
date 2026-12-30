@@ -1,8 +1,7 @@
-/* A poster for tomorrow, in the colours of the site: the sky changes with the
+/* A poster for tomorrow or today, in the colours of the site: the sky changes with the
    weather, the waves and the wind with their forecast. */
 :root { --ink: #12303f; --quiet: #4f6875; --line: #c3d5de; --water: #d9edf5; --sea: #0a6687; --sand: #f5c451; --mark: #a3195b; }
 * { box-sizing: border-box; }
-[v-cloak] { display: none; }
 body { margin: 0; background: var(--sea); color: var(--ink); font: 1rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 p, h1, h2, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
@@ -13,6 +12,14 @@ header { position: relative; min-height: max(34rem, 78vh); overflow: hidden; bac
 .mixed header { background: linear-gradient(#a9d8ea, #fdf0cf 75%); }
 .cloudy header { background: linear-gradient(#a8bfca, #e6eff3 75%); }
 .rain header { background: linear-gradient(#8ea7b4, #cfdde4 75%); }
+.sunset header { background: linear-gradient(#e9a3a0, #f5c451 75%); }
+.sunset.mixed header { background: linear-gradient(#b59bb8, #f3b765 75%); }
+.sunset.cloudy header { background: linear-gradient(#8d95a8, #dcb9a4 75%); }
+.sunset.rain header { background: linear-gradient(#74879a, #b9b4b8 75%); }
+.night header { background: linear-gradient(#0b1d2e, #24506b 75%); color: #fff; }
+.night.cloudy header, .night.rain header { background: linear-gradient(#16242e, #3a5260 75%); }
+.night h1 b { color: var(--sand); }
+body:has(.night) { --sea: #083f55; }
 .words { position: relative; max-width: 68rem; margin: auto; padding: clamp(1.25rem, 5vw, 3rem) clamp(1.25rem, 5vw, 3rem) 0; }
 h1 { font-size: clamp(3.2rem, 14vw, 8.5rem); font-weight: 900; font-style: italic; line-height: .9; letter-spacing: -.05em; }
 h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform: rotate(8deg); }
@@ -21,13 +28,22 @@ h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform:
 .answer strong { color: var(--mark); font-weight: 900; }
 .answer button { padding: .3rem 1rem; border: 0; border-radius: 2rem; background: var(--ink); color: #fff; font: inherit; font-size: 1.1rem; cursor: pointer; }
 .when { margin-top: .4rem; font-size: clamp(1.1rem, 3vw, 1.5rem); font-weight: 600; }
+.now { margin-top: .4rem; font-weight: 600; }
 
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sun { transform: translate(960px, 190px); }
+/* As high as it is now */
+.sunset .sun { transform: translate(620px, var(--sun)); }
+.stars circle { fill: #fff6dc; animation: twinkle 4s ease-in-out infinite alternate; }
 .sun circle, .rays path { fill: #fff6dc; }
 .rays { animation: turn 60s linear infinite; }
 .clouds path { fill: #fff; opacity: .85; }
 .rain .clouds path { fill: #6f8a98; opacity: .7; }
+.sunset .clouds path { fill: #f7dcd0; }
+.sunset.rain .clouds path { fill: #66788a; }
+.night .clouds path { fill: #40596a; }
+.night .drops path { stroke: #8fb6c8; }
+.night .gusts path { opacity: .35; }
 .drops path { stroke: var(--sea); stroke-width: 3; stroke-linecap: round; animation: fall .9s linear infinite; }
 .gusts path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: .75; animation: blow 3s linear infinite; }
 .gusts.left path { animation-direction: reverse; }
@@ -35,6 +51,8 @@ h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform:
 .wave.back { fill: #58a9c4; animation-duration: 11s; animation-direction: reverse; }
 .wave.middle { fill: #1f86a8; }
 .wave.front { fill: var(--sea); animation-duration: 5s; }
+.night .wave.back, .night .face { fill: #1d5871; }
+.night .wave.middle { fill: #124c64; }
 .bob { animation: bob 3.4s ease-in-out infinite; }
 /* Now and then he jumps, with a splash when the foil leaves the water and when it is back */
 .jump { animation: jump 8s linear infinite; }
@@ -45,6 +63,12 @@ h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform:
 .breaker path { fill: #3b9cbb; }
 .breaker path.foam { fill: none; stroke: #fff; stroke-width: 13; stroke-linecap: round; }
 .breaker circle { fill: #fff; }
+/* Breaking waves, when they are high */
+.roller { transform: translateX(var(--at)); animation: across 14s linear infinite; }
+.heave { animation: heave 3.5s ease-in-out infinite; }
+.face { fill: #3b9cbb; }
+.roller .foam { fill: none; stroke: #fff; stroke-width: 9; stroke-linecap: round; }
+.white circle { fill: #fff; transform-box: fill-box; transform-origin: center; animation: boil .9s ease-in-out infinite alternate; }
 /* Around the hand that holds it */
 .luff { animation: luff .7s ease-in-out infinite; }
 /* The wing, from hop to hop */
@@ -65,6 +89,9 @@ h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform:
 .blade { fill: var(--ink); }
 .body { stroke-width: 13; }
 .head { fill: var(--ink); }
+/* Behind the surfboard */
+.wake { fill: none; stroke: #fff; stroke-width: 9; stroke-linecap: round; }
+.breaking .wake { display: none; }
 /* Out of his mouth */
 .says { animation: pop .3s cubic-bezier(.3, 1.6, .6, 1); }
 .says path { fill: #fff; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
@@ -94,6 +121,9 @@ h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform:
 }
 @keyframes ride { 0%, 100% { transform: translate(34px, -4px) rotate(5deg); } 50% { transform: translate(66px, 12px) rotate(11deg); } }
 @keyframes swell { 0%, 100% { transform: translateY(5px); } 50% { transform: translateY(-5px); } }
+@keyframes across { from { transform: translateX(-300px); } to { transform: translateX(1500px); } }
+@keyframes heave { 0%, 100% { transform: translateY(14px) scaleY(.85); } 50% { transform: none; } }
+@keyframes boil { from { transform: translate(-3px, 3px) scale(.8); } to { transform: translate(4px, -3px) scale(1.15); } }
 @keyframes luff { 0%, 100% { transform: rotate(-7deg) scaleY(1); } 50% { transform: rotate(6deg) scaleY(.86); } }
 @keyframes away {
   0% { transform: translate(165px, -135px) rotate(0) translateY(-60px); opacity: 0; }
@@ -136,6 +166,7 @@ h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform:
   92% { transform: rotate(42deg); }
 }
 @keyframes pop { from { transform: scale(0); } }
+@keyframes twinkle { from { opacity: .25; } to { opacity: .9; } }
 @keyframes turn { to { transform: rotate(360deg); } }
 @keyframes fall { from { transform: translate(20px, -80px); opacity: 0; } 40% { opacity: 1; } to { transform: translate(-40px, 160px); opacity: 0; } }
 @keyframes blow { from { transform: translateX(-300px); } to { transform: translateX(1300px); } }
@@ -151,7 +182,9 @@ header.playing { touch-action: none; }
 section { position: relative; max-width: 68rem; margin: -3.5rem auto 0; padding: 0 clamp(1rem, 4vw, 3rem) 2.5rem; color: #fff; }
 section > h2 { margin: 2rem 0 .75rem; font-size: 1.3rem; }
 section > .where { padding-bottom: 1rem; font-size: 1.15rem; }
-.back a { display: inline-block; margin-top: 1.75rem; padding: .55rem 1.1rem; border-radius: 2rem; background: var(--sand); color: var(--ink); font-weight: 700; text-decoration: none; }
+.back { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+section > .back:first-child { padding-top: 3rem; }
+.back a { padding: .55rem 1.1rem; border-radius: 2rem; background: var(--sand); color: var(--ink); font-weight: 700; text-decoration: none; }
 .back a:hover { background: #fff; }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; color: var(--ink); }
 .cards article { padding: 1.1rem 1.25rem; border-radius: 1.25rem; background: #fff; }
@@ -181,6 +214,8 @@ footer a { color: #fff; }
 section :focus-visible, footer a:focus-visible { outline-color: #fff; }
 
 @media (max-width: 640px) {
+  /* The left of the drawing is out of a narrow page */
+  .sunset .sun { transform: translate(1060px, var(--sun)); }
   .scene { height: 88%; top: 12%; }
   .cards { grid-template-columns: 1fr; gap: .7rem; }
   .cards article { display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; }

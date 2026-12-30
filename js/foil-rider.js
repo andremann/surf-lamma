@@ -332,3 +332,43 @@ Vue.component('foil-rider', {
         window.removeEventListener('blur', this.release);
     }
 });
+
+// Who surfs without a wing, when there are waves but no wind: low on a small board, he
+// bends and stretches to go faster, with the arms out for balance
+const SURF_FEET = [[-44, -86], [36, -88]];
+function surfPose(time) {
+    const sway = (seconds, size, late) => size * Math.sin((time - (late || 0)) * 2 * Math.PI / seconds);
+    const pump = sway(4, 1);
+    const hip = [-16 + 5 * pump, -133 - 8 * pump];
+    const shoulder = plus(hip, turned([10, -55], 14 - 9 * pump + sway(5.3, 2)));
+    const back = plus(shoulder, turned([-60, -14], 14 * sway(4, 1, .4) + sway(3.1, 5)));
+    const front = plus(shoulder, turned([62, 4], -12 * sway(4, 1, .3) + sway(3.7, 5)));
+    const head = plus(shoulder, [9 + 2 * pump, -31]);
+    return [].concat(SURF_FEET[0], joint(SURF_FEET[0], hip, LEG, -1), hip, joint(SURF_FEET[1], hip, LEG, 1), SURF_FEET[1], shoulder,
+        joint(shoulder, back, [34, 32], -1), back, joint(shoulder, front, [34, 32], 1), front, head);
+}
+
+Vue.component('wave-surfer', {
+    data: () => ({ body: Object.freeze(surfPose(0)) }),
+    template: `
+        <g transform="translate(-52 34) rotate(12)">
+            <path class="wake" d="M-98,-68 Q-126,-80 -152,-76 M-92,-56 Q-118,-60 -140,-50" />
+            <path class="blade" d="M-72,-72 L-80,-50 Q-66,-55 -56,-71 Z" />
+            <path class="board" d="M-96,-77 Q-96,-82 -84,-82 Q10,-80 70,-87 Q92,-90 104,-95 Q111,-97 111,-92 Q110,-87 96,-82 Q60,-71 0,-70 Q-60,-69 -88,-73 Q-96,-74 -96,-77 Z" />
+            <path class="body" v-bind:d="lines" />
+            <circle class="head" v-bind:cx="body[20].toFixed(1)" v-bind:cy="body[21].toFixed(1)" r="15" />
+        </g>`,
+    computed: { lines() { return bodyLines(this.body); } },
+    mounted() {
+        // Still for who does not want things to move
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        let start = null;
+        const draw = now => {
+            if (start === null) start = now;
+            this.body = Object.freeze(surfPose((now - start) / 1000));
+            this.frame = requestAnimationFrame(draw);
+        };
+        this.frame = requestAnimationFrame(draw);
+    },
+    beforeDestroy() { cancelAnimationFrame(this.frame); }
+});
