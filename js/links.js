@@ -77,5 +77,5 @@ const COAST = {
     surf: ['Marina-di-Pisa', 'Tirrenia', '3P', 'Antignano', 'Maroccone', 'Quercianella', 'Quercetano', 'Rosignano', 'Lillatro', 'Sanvi', 'Baratti'],
     // Places without alerts for wind: never, or not on a day when the place given here
     // has one. Those for surf depend only on the list above.
-    skip: { Calignaia: 'always', Maroccone: '3P', Chioma: 'Quercianella' }
+    skip: { Calignaia: 'always', Quercetano: 'always', Maroccone: '3P', Chioma: 'Quercianella' }
 };
