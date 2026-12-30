@@ -25,6 +25,8 @@
 .far .pin { width: 16px !important; height: 16px !important; margin: -8px 0 0 -8px !important; }
 .far .pin i { display: none; }
 .pin:hover, .pin.open { background: var(--mark); z-index: 1000 !important; }
+/* A dark icon, as white is hard to see on yellow */
+.pin.open { background: var(--sand); color: var(--ink); }
 
 /* Good hours in the next week: a ring for surf, for wind, or half and half */
 .pin.surf, .pin.wind { --surf: var(--mark); --wind: var(--sea); }
