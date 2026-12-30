@@ -315,6 +315,8 @@ new Vue({
                 this.playing = true;
             }
         },
+        // The name of a place after 'at', in Italian: "a Lillatro", but "ai Tre ponti"
+        toPlace(name) { return (/^Tre /.test(name) ? 'ai ' : 'a ') + name; },
         at(one) { return ALL_PLACES.find(place => place.id === one.id).at; },
         // Higher waves for a rougher sea, and the highest with too much wind. Wider than the drawing by one wave on each side, for the movement.
         wave(level, scale) {

@@ -101,7 +101,7 @@ const DAY_PAGE = `
             <path class="wave front" v-bind:d="wave(620, 1.2)" />
         </svg>
         <div class="words">
-            <h1>Ma {{ today ? 'oggi' : 'domani' }}<b>?!</b></h1>
+            <h1>{{ today ? 'E oggi' : 'Ma domani' }}<b>?!</b></h1>
             <p class="day">{{ day }}</p>
             <div role="status">
                 <p v-if="status === 'loading'" class="answer">Chiedo al vento…</p>
@@ -109,7 +109,7 @@ const DAY_PAGE = `
                 <template v-else>
                     <p class="answer">{{ verdict.title }} <strong v-if="verdict.go">{{ best.name }}</strong></p>
                     <p class="when"><template v-if="verdict.go"><i class="bi bi-clock-fill" aria-hidden="true"></i> dalle {{ best.from }} alle {{ best.to }}</template><template v-else>{{ verdict.text }}</template></p>
-                    <p v-if="light && now" class="now">Adesso a {{ home }}: {{ now.wind }} nodi da {{ now.windFrom }}<template v-if="now.sea">, onde di {{ now.sea.height }} m</template></p>
+                    <p v-if="light && now" class="now">Adesso {{ toPlace(home) }}: {{ now.wind }} nodi da {{ now.windFrom }}<template v-if="now.sea">, onde di {{ now.sea.height }} m</template></p>
                 </template>
             </div>
         </div>
@@ -146,7 +146,7 @@ const DAY_PAGE = `
         </ul>
 
         <h2>{{ best.surf ? 'Onde ora per ora, in metri' : 'Ora per ora' }}: {{ best.name }}</h2>
-        <ol class="hours" tabindex="0" v-bind:aria-label="(best.surf ? 'Onde' : 'Vento') + ' ora per ora a ' + best.name">
+        <ol class="hours" tabindex="0" v-bind:aria-label="(best.surf ? 'Onde' : 'Vento') + ' ora per ora ' + toPlace(best.name)">
             <li v-for="hour in best.hours" v-bind:key="hour.label" v-bind:class="{good: hour.inside}">
                 <span>{{ hour.label }}</span>
                 <i class="bi" v-bind:class="hour.sky.icon" role="img" v-bind:aria-label="hour.sky.name"></i>
