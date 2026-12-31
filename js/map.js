@@ -133,11 +133,11 @@ Vue.component('map-help', {
                     <ul class="legend">
                         <li><i class="bi bi-house-fill" aria-hidden="true"></i> Opens {{ home }}, and goes back to now</li>
                         <li><i class="bi bi-wind" aria-hidden="true"></i> Shows the wind: the streaks move with it, and the colours are its speed</li>
-                        <li><i class="bi bi-cloud-lightning-rain-fill" aria-hidden="true"></i> Shows the rain of the last two hours, from the radars, and the lightning</li>
+                        <li><i class="bi bi-cloud-lightning-rain-fill" aria-hidden="true"></i> Shows the rain of the last two hours, from the radars, where it should go in the next one, and the lightning</li>
                     </ul>
                     <div class="speeds"><span v-for="speed in speeds" v-bind:key="speed.knots" v-bind:style="{background: speed.color}">{{ speed.knots }}</span> knots</div>
                     <p>Play the wind or drag its slider to see the next days. It also goes to the hour marked in the Compare table.</p>
-                    <p>The rain is sand-coloured where it is very light, then blue, and yellow to red where it is heavy. Lightning is <span class="flash">violet</span>: the clouds that flashed in about ten minutes, as a satellite sees them, not where it struck. The last pictures are some minutes old, so do not count on them to be safe from a storm. Live strikes opens the map of Blitzortung.org, with every strike as it happens.</p>
+                    <p>The rain is sand-coloured where it is very light, then blue, and yellow to red where it is heavy. The next hour is an estimate: it moves the rain as it moved until now, with some help from a forecast model, so it can miss new showers. Lightning is <span class="flash">violet</span>: the clouds that flashed in about ten minutes, as a satellite sees them, not where it struck. The last pictures are some minutes old, so do not count on them to be safe from a storm. Live strikes opens the map of Blitzortung.org, with every strike as it happens.</p>
                 </div>
             </dialog>
         </div>`,

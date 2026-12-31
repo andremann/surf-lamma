@@ -262,3 +262,4 @@
   .rain-bar .minus { display: inline; }
   .rain-bar .ago { display: none; }
 }
+.rain-bar .when .estimate { font-weight: 700; color: var(--mark); }

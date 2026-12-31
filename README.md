@@ -24,7 +24,8 @@ Forecasts can be wrong: check the webcams and the sea before you go in.
 | [Open-Meteo](https://open-meteo.com) | Compare table, "Coming up" and the wind on the map |
 | [Windguru](https://www.windguru.cz) | Forecast widgets of some spots |
 | [Windy](https://www.windy.com) | Linked wind maps |
-| [RainViewer](https://www.rainviewer.com) | Rain on the map |
+| [LibreWXR](https://librewxr.net) | Rain on the map and its next hour, from the radars of [Protezione Civile](https://radar.protezionecivile.it) (CC BY-SA 4.0), [OPERA](https://www.eumetnet.eu) (CC BY 4.0) and [others](https://github.com/JoshuaKimsey/LibreWXR#data-sources) |
+| [RainViewer](https://www.rainviewer.com) | Rain on the map when LibreWXR does not answer |
 | [EUMETSAT](https://view.eumetsat.int) | Lightning on the map |
 | [OpenStreetMap](https://www.openstreetmap.org) | Base map |
 

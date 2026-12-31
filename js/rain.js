@@ -1,7 +1,16 @@
-// The rain of the last two hours over the map, from the weather radars, and with it the
+// The rain of the last two hours over the map, from the weather radars, where it should go
+// in the next one, and with it the
 // lightning seen by the Meteosat satellite. Nothing is asked for until it is turned on.
-const RAIN_INDEX = 'https://api.rainviewer.com/public/weather-maps.json';
-const RAIN_ZOOM = 7; // the most detail that RainViewer gives
+// The first that answers. Both have the same kind of index and pictures, but only LibreWXR
+// has the radars of Protezione Civile as they are, and an estimate of the next hour. It is
+// the free service of one person, so it may be missing. `zoom` is the most detail to ask for.
+const RAIN_SOURCES = [
+    { name: 'LibreWXR', link: 'https://librewxr.net/', index: 'https://api.librewxr.net/public/weather-maps.json', zoom: 9,
+        from: { name: 'Protezione Civile, OPERA and others', link: 'https://github.com/JoshuaKimsey/LibreWXR#data-sources' } },
+    { name: 'RainViewer', link: 'https://www.rainviewer.com/', index: 'https://api.rainviewer.com/public/weather-maps.json', zoom: 7 }
+];
+const RAIN_WAIT = 8000; // milliseconds for an answer
+const RAIN_OLD = 40 * 60000; // a source whose last picture is older than this is not working
 const RAIN_FRESH = 5 * 60000; // milliseconds before it looks for new pictures
 const RAIN_PLAY = 450; // milliseconds for each picture
 const RAIN_REST = 4; // the last one stays as long as so many
@@ -26,6 +35,23 @@ function flashPicture(time) {
             time: new Date(time).toISOString().slice(0, 19) + 'Z'
         });
     });
+}
+
+// The index of the first source that works
+function rainIndex(sources) {
+    const [source, ...others] = sources;
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), RAIN_WAIT);
+    return fetch(source.index, { signal: stop.signal }).then(response => {
+        if (!response.ok) throw new Error(source.name + ': ' + response.status);
+        return response.json();
+    }).then(({ host, radar: { past, nowcast } }) => {
+        if (!past.length || Date.now() - past[past.length - 1].time * 1000 > RAIN_OLD) throw new Error(source.name + ': no radar');
+        return { source: source, host: host, past: past, next: nowcast || [] };
+    }).catch(error => {
+        if (others.length) return rainIndex(others);
+        throw error;
+    }).finally(() => clearTimeout(timer));
 }
 
 // The lightning of the ten minutes to a time, as the pictures of the radar are ten minutes
@@ -58,26 +84,30 @@ function flashesAt(time) {
 // The bar at the bottom of the map, as that of the wind, with the time of the picture
 Vue.component('rain-map', {
     props: ['on'],
-    data: () => ({ status: 'loading', times: [], step: 0, playing: false, until: undefined, now: Date.now(), strikes: 'https://map.blitzortung.org/' }), // loading | ready | error
+    data: () => ({ status: 'loading', times: [], latest: 0, source: RAIN_SOURCES[0], step: 0, playing: false, until: undefined, now: Date.now(), strikes: 'https://map.blitzortung.org/' }), // loading | ready | error
     template: `
         <div v-show="on" class="wind-bar rain-bar" role="group" aria-label="Rain and lightning on the map" v-on:keydown.stop>
             <div v-if="status === 'error'">The radar did not load. <button type="button" class="retry" v-on:click="load">Retry</button></div>
             <div v-else-if="status === 'loading'" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading radar…</div>
             <template v-else>
-                <button type="button" class="play" v-bind:aria-label="playing ? 'Pause' : 'Play the last two hours'" v-on:click="playing = !playing"><i class="bi" v-bind:class="playing ? 'bi-pause-fill' : 'bi-play-fill'" aria-hidden="true"></i></button>
+                <button type="button" class="play" v-bind:aria-label="playing ? 'Pause' : 'Play the rain'" v-on:click="playing = !playing"><i class="bi" v-bind:class="playing ? 'bi-pause-fill' : 'bi-play-fill'" aria-hidden="true"></i></button>
                 <div class="when">
-                    <div><strong>{{ clock(times[step]) }}, <span class="minus">−</span>{{ age }}<span class="ago"> ago</span></strong> <span class="flashes"><i class="bi bi-lightning-fill" aria-hidden="true"></i> {{ lightning }} <a v-bind:href="strikes" target="_blank" rel="noopener" title="Every strike as it happens, on Blitzortung.org">Live strikes</a></span></div>
+                    <div><strong>{{ clock(times[step]) }}, <template v-if="ahead">+{{ age }}</template><template v-else><span class="minus">−</span>{{ age }}<span class="ago"> ago</span></template></strong> <span v-if="estimate" class="estimate">estimate</span> <span v-else class="flashes"><i class="bi bi-lightning-fill" aria-hidden="true"></i> {{ lightning }} <a v-bind:href="strikes" target="_blank" rel="noopener" title="Every strike as it happens, on Blitzortung.org">Live strikes</a></span></div>
                     <input type="range" min="0" v-bind:max="times.length - 1" v-bind:value="step" aria-label="Time of the radar" v-bind:aria-valuetext="label" v-on:input="playing = false; step = Number($event.target.value)">
-                    <div class="credits">Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>, lightning by <a href="https://view.eumetsat.int/" target="_blank" rel="noopener">EUMETSAT</a></div>
+                    <div v-if="latest < times.length - 1" class="days" aria-hidden="true"><i v-bind:style="{left: latest / (times.length - 1) * 100 + '%'}"></i></div>
+                    <div class="credits">Weather data by <a v-bind:href="source.link" target="_blank" rel="noopener">{{ source.name }}</a><template v-if="source.from"> (<a v-bind:href="source.from.link" target="_blank" rel="noopener">{{ source.from.name }}</a>)</template>, lightning by <a href="https://view.eumetsat.int/" target="_blank" rel="noopener">EUMETSAT</a></div>
                 </div>
             </template>
         </div>`,
     computed: {
         age() {
-            const minutes = Math.round((this.now - this.times[this.step]) / 60000);
+            const minutes = Math.abs(Math.round((this.now - this.times[this.step]) / 60000));
             return minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + ' h ' + String(minutes % 60).padStart(2, '0');
         },
-        label() { return this.clock(this.times[this.step]) + ', ' + this.age + ' ago'; },
+        ahead() { return this.times[this.step] > this.now; },
+        // After the last picture of the radars
+        estimate() { return this.step > this.latest; },
+        label() { return this.clock(this.times[this.step]) + ', ' + (this.ahead ? 'in ' + this.age : this.age + ' ago') + (this.estimate ? ', estimate' : ''); },
         lightning() {
             return this.until === undefined ? 'loading' : this.until === null ? 'no data' : 'to ' + this.clock(this.until);
         }
@@ -90,7 +120,7 @@ Vue.component('rain-map', {
             this.now = Date.now();
             if (this.old()) this.load();
             else {
-                this.step = this.times.length - 1;
+                this.step = this.latest;
                 this.show();
             }
         },
@@ -130,23 +160,26 @@ Vue.component('rain-map', {
         old() { return this.status !== 'ready' || Date.now() - this.asked > RAIN_FRESH; },
         load() {
             // The pictures stay while it looks for new ones
-            const atEnd = this.step >= this.times.length - 1;
+            const atLatest = this.step === this.latest;
             const seen = this.times[this.step];
             if (this.status !== 'ready') this.status = 'loading';
             this.asked = Date.now();
-            fetch(RAIN_INDEX).then(response => {
-                if (!response.ok) throw new Error('RainViewer: ' + response.status);
-                return response.json();
-            }).then(({ host, radar }) => {
-                if (!radar.past.length) throw new Error('No radar');
-                this.host = host;
-                this.paths = {};
-                radar.past.forEach(({ time, path }) => { this.paths[time * 1000] = path; });
-                this.times = radar.past.map(({ time }) => time * 1000);
-                Object.keys(this.frames).filter(time => !this.paths[time]).forEach(this.drop);
-                // Lightning that was late may have come
-                Object.values(this.frames).filter(frame => !frame.until || frame.until < frame.time - FLASHES.every).forEach(frame => this.drop(frame.time));
-                this.step = atEnd ? this.times.length - 1 : Math.max(0, this.times.indexOf(seen));
+            rainIndex(RAIN_SOURCES).then(({ source, host, past, next }) => {
+                // An estimate has the address that the real picture of that time will have: the
+                // time it was made at keeps them apart
+                const made = past[past.length - 1].time;
+                const picture = after => ({ path }) => host + path + '/512/{z}/{x}/{y}/2/1_1.png' + after;
+                const pictures = past.map(picture('')).concat(next.map(picture('?made=' + made)));
+                const times = past.concat(next).map(({ time }) => time * 1000);
+                this.pictures = {};
+                times.forEach((time, i) => { this.pictures[time] = pictures[i]; });
+                Object.values(this.frames).filter(frame => frame.picture !== this.pictures[frame.time]
+                    // Lightning that was late may have come
+                    || !frame.estimate && (!frame.until || frame.until < frame.time - FLASHES.every)).forEach(frame => this.drop(frame.time));
+                this.source = source;
+                this.times = times;
+                this.latest = past.length - 1;
+                this.step = atLatest || !times.includes(seen) ? this.latest : times.indexOf(seen);
                 this.status = 'ready';
                 this.now = Date.now();
                 this.show();
@@ -155,10 +188,15 @@ Vue.component('rain-map', {
         // The layers of a time, there but not in view
         frame(time) {
             if (this.frames[time]) return this.frames[time];
-            const frame = this.frames[time] = { time: time, ready: false, until: undefined, flashes: null };
-            frame.rain = L.tileLayer(this.host + this.paths[time] + '/512/{z}/{x}/{y}/2/1_1.png', {
-                pane: 'rain', opacity: 0, tileSize: 512, zoomOffset: -1, maxNativeZoom: RAIN_ZOOM + 1, maxZoom: 19
+            const frame = this.frames[time] = { time: time, picture: this.pictures[time], estimate: time > this.times[this.latest], ready: false, until: undefined, flashes: null };
+            frame.rain = L.tileLayer(frame.picture, {
+                pane: 'rain', opacity: 0, tileSize: 512, zoomOffset: -1, maxNativeZoom: this.source.zoom + 1, maxZoom: 19
             }).on('load', () => { frame.ready = true; }).addTo(this.map);
+            // Nobody knows where the next lightning will be
+            if (frame.estimate) {
+                frame.until = null;
+                return frame;
+            }
             flashesAt(time).catch(() => null).then(found => {
                 if (this.frames[time] !== frame) return;
                 frame.until = found && found.until;
