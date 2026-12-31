@@ -1,6 +1,6 @@
 // What domani.html and oggi.html show: the same page, for tomorrow and for today. See domani.js.
 const DAY_PAGE = `
-<main id="domani" v-bind:class="[mood, light]">
+<main id="domani" v-bind:class="[mood, light, {over: status === 'over'}]">
     <header v-bind:class="{playing: flies && playing}" v-on:pointerdown="press" v-on:contextmenu="$event.pointerType !== 'mouse' && playing && $event.preventDefault()">
         <!-- Sky, sea and wing foiler, drawn after the forecast -->
         <svg class="scene" viewBox="0 0 1200 700" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
