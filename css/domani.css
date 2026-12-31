@@ -26,6 +26,11 @@ h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform:
 .day { margin-top: .9rem; font-weight: 600; }
 .answer { margin-top: .5rem; font-size: clamp(1.6rem, 5.5vw, 3rem); font-weight: 700; line-height: 1.1; }
 .answer strong { color: var(--mark); font-weight: 900; }
+/* The name of a spot opens it on the map */
+.spot { color: inherit; text-decoration-thickness: .06em; text-underline-offset: .15em; }
+.answer .spot { color: var(--mark); }
+.answer .spot .bi { margin-left: .15em; font-size: .6em; -webkit-text-stroke: 1.5px; }
+.spot:hover { text-decoration-thickness: .12em; }
 .answer button { padding: .3rem 1rem; border: 0; border-radius: 2rem; background: var(--ink); color: #fff; font: inherit; font-size: 1.1rem; cursor: pointer; }
 .when { margin-top: .4rem; font-size: clamp(1.1rem, 3vw, 1.5rem); font-weight: 600; }
 .now { margin-top: .4rem; font-weight: 600; }
@@ -99,7 +104,7 @@ h1 b { display: inline-block; margin-left: .06em; color: var(--mark); transform:
 /* Bigger than the head, for fingers. Clicks go through the words and the waves over it. */
 .touch { fill: none; pointer-events: all; -webkit-tap-highlight-color: transparent; }
 .words, .wave { pointer-events: none; }
-.words button { pointer-events: auto; }
+.words button, .words a { pointer-events: auto; }
 .name { animation: pop .25s ease-out; }
 .name text { fill: var(--mark); font-size: 44px; font-weight: 900; font-style: italic; }
 .name path { fill: none; stroke: var(--mark); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }

@@ -1,7 +1,8 @@
 // The pages domani.html and oggi.html: where to go for the wind tomorrow, or in what is
 // left of today, in Italian. Without wind it is where to surf, if the waves are good. What they show is in day-page.js.
 // For every place and hour it takes the mix of the models in compare.js, and the
-// best run of daylight hours wins.
+// best run of daylight hours wins. But if home is good enough
+// it comes first, and the others are only those that are as good or better.
 
 // The places of the map, see PLACES in map.js, without those that the alerts
 // leave to a spot next to them
@@ -246,17 +247,17 @@ Vue.component('calm-rider', {
 new Vue({
     el: '#domani',
     template: DAY_PAGE,
-    data: { today: TODAY, status: 'loading', date: null, ranked: [], enough: WINDY.wind, named: false, playing: false, from: 0, head: [30, -96], now: null, asked: null, sun: 0, home: HOME.name }, // loading | ready | over (it is getting dark) | error
+    data: { today: TODAY, status: 'loading', date: null, ranked: [], enough: WINDY.wind, named: false, playing: false, from: 0, head: [30, -96], now: null, asked: null, sun: 0, home: HOME.name, homeId: HOME.id }, // loading | ready | over (it is getting dark) | error
     computed: {
         day() {
             return this.date && new Date(this.date + 'T12:00Z').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
         },
         best() { return this.ranked[0]; },
-        // Two more with wind, not next door to the ones before
+        // Two more with wind or waves, not next door to the ones before
         others() {
             return this.ranked.slice(1).reduce((chosen, one) => {
                 const far = [this.best].concat(chosen).every(other => distance(this.at(one), this.at(other)) >= 10);
-                return one.windy === this.best.windy && (one.windy || one.surf) && one.gale === this.best.gale && far && chosen.length < 2 ? chosen.concat(one) : chosen;
+                return (one.windy || one.surf) && one.gale === this.best.gale && far && chosen.length < 2 ? chosen.concat(one) : chosen;
             }, []);
         },
         verdict() {
@@ -264,11 +265,12 @@ new Vue({
             if (this.status === 'over') return { go: false, title: 'Per oggi è finita.', text: (this.light === 'night' ? 'È buio' : 'Il sole se ne va') + ': se ne riparla domani.' };
             if (this.status !== 'ready') return { go: true };
             const day = this.today ? 'Oggi' : 'Domani';
-            if (best.surf) return { go: true, title: 'Si surfa:' };
+            const near = best.id === HOME.id ? ' a km0:' : ':'; // no need to travel
+            if (best.surf) return { go: true, title: 'Si surfa' + near };
             if (!best.windy) return { go: false, title: day + ' si riposa.', text: (this.today ? 'Da adesso in poi vento' : 'Vento') + ' non ce n\'è abbastanza, da nessuna parte.' };
             if (best.gale) return { go: false, storm: true, title: day + ' è troppo!', text: 'Vento da burrasca: meglio guardare il mare da riva.' };
             if (best.agree * 2 <= best.models) return { go: true, title: 'Forse sì:' };
-            return { go: true, title: best.wind >= 16 ? 'Si vola:' : 'Si esce:' };
+            return { go: true, title: (best.wind >= 16 ? 'Si vola' : 'Si esce') + near };
         },
         // Waves to surf, with the wing if there is wind to go out: by the rule of the Compare table
         surf() {
@@ -371,21 +373,37 @@ new Vue({
                     const i = ALL_PLACES.indexOf(place);
                     return dayHours(place, wind[i], waves && waves[i], this.date);
                 };
+                // Differences this small mean nothing
+                const par = (one, other) => one.value >= other.value * .97;
+                const surfing = () => SURF_PLACES.map(place => {
+                    const hours = hoursAt(place);
+                    const run = surfRun(hours);
+                    return run && advice(place, hours, run);
+                }).filter(Boolean).sort((a, b) => b.value - a.value);
                 let ranked = DAY_PLACES.map(place => advice(place, hoursAt(place))).filter(Boolean);
                 if (!ranked.length) throw new Error('No data');
+                // No need to travel when there is wind at home, and not too much, or waves to surf
+                const homeHours = hoursAt(HOME);
+                const windy = advice(HOME, homeHours);
+                const waving = COAST.surf.includes(HOME.id) && surfRun(homeHours);
+                const home = windy && windy.windy && !windy.gale ? windy : waving && !(windy && windy.gale) ? advice(HOME, homeHours, waving) : null;
+                if (home) {
+                    // Wind is better than waves alone
+                    const flying = ranked.filter(one => one.windy && !one.gale && (home.surf || par(one, home))).sort((a, b) => b.value - a.value);
+                    const better = home.surf ? flying.concat(surfing().filter(one => par(one, home))) : flying;
+                    this.ranked = Object.freeze([home].concat(better.filter(one => one.id !== home.id)));
+                    this.status = 'ready';
+                    return;
+                }
                 // A place with too much wind comes after any other with enough
                 const order = one => one.windy ? one.gale ? 1 : 2 : 0;
                 ranked.sort((a, b) => order(b) - order(a) || b.value - a.value);
                 if (!ranked[0].windy) {
-                    const surfing = SURF_PLACES.map(place => {
-                        const hours = hoursAt(place);
-                        const run = surfRun(hours);
-                        return run && advice(place, hours, run);
-                    }).filter(Boolean);
-                    if (surfing.length) ranked = surfing.sort((a, b) => b.value - a.value);
+                    const waves = surfing();
+                    if (waves.length) ranked = waves;
                 }
-                // Differences this small mean nothing: the closest to home wins
-                const close = ranked.filter(one => order(one) === order(ranked[0]) && one.value >= ranked[0].value * .97).sort((a, b) => a.away - b.away);
+                // Of those on par the closest to home wins
+                const close = ranked.filter(one => order(one) === order(ranked[0]) && par(one, ranked[0])).sort((a, b) => a.away - b.away);
                 this.ranked = Object.freeze([close[0]].concat(ranked.filter(one => one !== close[0])));
                 this.status = 'ready';
             }).catch(() => { this.status = 'error'; });

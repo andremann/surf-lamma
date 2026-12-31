@@ -107,16 +107,17 @@ const DAY_PAGE = `
                 <p v-if="status === 'loading'" class="answer">Chiedo al vento…</p>
                 <p v-else-if="status === 'error'" class="answer">Il vento non risponde. <button type="button" v-on:click="load()">Riprova</button></p>
                 <template v-else>
-                    <p class="answer">{{ verdict.title }} <strong v-if="verdict.go">{{ best.name }}</strong></p>
+                    <p class="answer">{{ verdict.title }} <!-- Not a press on the drawing, which starts the ride -->
+                        <a v-if="verdict.go" class="spot" v-bind:href="best.link" v-bind:title="best.name + ': webcam, stazioni e previsioni'" v-on:pointerdown.stop><strong>{{ best.name }}</strong><i class="bi bi-chevron-right" aria-hidden="true"></i></a></p>
                     <p class="when"><template v-if="verdict.go"><i class="bi bi-clock-fill" aria-hidden="true"></i> dalle {{ best.from }} alle {{ best.to }}</template><template v-else>{{ verdict.text }}</template></p>
-                    <p v-if="light && now" class="now">Adesso {{ toPlace(home) }}: {{ now.wind }} nodi da {{ now.windFrom }}<template v-if="now.sea">, onde di {{ now.sea.height }} m</template></p>
+                    <p v-if="light && now" class="now">Adesso <a class="spot" v-bind:href="'./#' + homeId">{{ toPlace(home) }}</a>: {{ now.wind }} nodi da {{ now.windFrom }}<template v-if="now.sea">, onde di {{ now.sea.height }} m</template></p>
                 </template>
             </div>
         </div>
     </header>
 
     <section v-if="status === 'ready'">
-        <p v-if="!verdict.go" class="where"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Il meglio che c'è: <strong>{{ best.name }}</strong>, dalle {{ best.from }} alle {{ best.to }}</p>
+        <p v-if="!verdict.go" class="where"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Il meglio che c'è: <a class="spot" v-bind:href="best.link"><strong>{{ best.name }}</strong></a>, dalle {{ best.from }} alle {{ best.to }}</p>
         <div class="cards">
             <article class="wind">
                 <h2><i class="bi bi-wind" aria-hidden="true"></i> Vento</h2>
@@ -195,12 +196,13 @@ Vue.component('rolling-waves', {
     data: () => ({ foam: [[34, -66, 13], [54, -48, 15], [66, -24, 18], [54, 0, 17], [82, 4, 19], [66, 28, 22], [100, 32, 19], [128, 48, 15], [40, 40, 20], [88, -44, 5], [104, -22, 6], [70, -76, 5], [130, 14, 5]] })
 });
 
-// At the end of the page: from today also to tomorrow
+// At the end of the page: from today to tomorrow and back, and to the map
 Vue.component('day-links', {
     props: ['today'],
     template: `
         <p class="back">
             <a v-if="today" href="./domani.html"><i class="bi bi-sunrise-fill" aria-hidden="true"></i> Ma domani?!</a>
+            <a v-else href="./oggi.html"><i class="bi bi-sun-fill" aria-hidden="true"></i> Sì, ma oggi?!</a>
             <a href="./"><i class="bi bi-map" aria-hidden="true"></i> Tutti gli spot sulla mappa</a>
         </p>`
 });
