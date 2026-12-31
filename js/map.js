@@ -133,9 +133,11 @@ Vue.component('map-help', {
                     <ul class="legend">
                         <li><i class="bi bi-house-fill" aria-hidden="true"></i> Opens {{ home }}, and goes back to now</li>
                         <li><i class="bi bi-wind" aria-hidden="true"></i> Shows the wind: the streaks move with it, and the colours are its speed</li>
+                        <li><i class="bi bi-cloud-lightning-rain-fill" aria-hidden="true"></i> Shows the rain of the last two hours, from the radars, and the lightning</li>
                     </ul>
                     <div class="speeds"><span v-for="speed in speeds" v-bind:key="speed.knots" v-bind:style="{background: speed.color}">{{ speed.knots }}</span> knots</div>
                     <p>Play the wind or drag its slider to see the next days. It also goes to the hour marked in the Compare table.</p>
+                    <p>The rain is sand-coloured where it is very light, then blue, and yellow to red where it is heavy. Lightning is <span class="flash">violet</span>: the clouds that flashed in about ten minutes, as a satellite sees them, not where it struck. The last pictures are some minutes old, so do not count on them to be safe from a storm. Live strikes opens the map of Blitzortung.org, with every strike as it happens.</p>
                 </div>
             </dialog>
         </div>`,
@@ -158,6 +160,7 @@ new Vue({
         layer: 'wind10', // of the LaMMA tab, as is the time, which follows the marked hour
         time: null,
         wind: false, // the moving wind on the map, see wind.js
+        rain: false, // the radar and the lightning, see rain.js
         block: mixBlock,
         alerts: [], // the good hours of the next week, see alerts.js
         filter: 'all',
@@ -188,9 +191,14 @@ new Vue({
         visible() { this.draw(); },
         alerts() { this.draw(); },
         tab() { this.load(); },
+        // One at a time: both have colours, and a bar in the same place
         wind(on) {
-            this.windButton.classList.toggle('on', on);
-            this.windButton.setAttribute('aria-pressed', String(on));
+            this.press(this.windButton, on);
+            if (on) this.rain = false;
+        },
+        rain(on) {
+            this.press(this.rainButton, on);
+            if (on) this.wind = false;
         },
         // Without a new entry in the history: Back goes to the place before
         address(address) {
@@ -256,7 +264,11 @@ new Vue({
             });
         },
         center() { this.map.setView(this.place.at, Math.max(this.map.getZoom(), 12)); },
-        // Under the zoom buttons: home, which also goes back to now, and the wind
+        press(button, on) {
+            button.classList.toggle('on', on);
+            button.setAttribute('aria-pressed', String(on));
+        },
+        // Under the zoom buttons: home, which also goes back to now, the wind and the rain
         addButtons() {
             const home = PLACES.find(place => place.id === COAST.home);
             const control = L.control({ position: 'topleft' });
@@ -277,16 +289,19 @@ new Vue({
                     // Once the address of the place open now has lost its hour, or it would take over
                     else this.$nextTick(() => this.open(COAST.home));
                 });
-                const wind = this.windButton = L.DomUtil.create('a', 'wind', bar);
-                wind.href = '#';
-                wind.title = 'Wind on the map';
-                wind.setAttribute('role', 'button');
-                wind.setAttribute('aria-label', wind.title);
-                wind.setAttribute('aria-pressed', 'false');
-                wind.innerHTML = '<i class="bi bi-wind" aria-hidden="true"></i>';
-                L.DomEvent.on(wind, 'click', event => {
-                    L.DomEvent.preventDefault(event);
-                    this.wind = !this.wind;
+                [this.windButton, this.rainButton] = [['wind', 'Wind on the map', 'bi-wind'], ['rain', 'Rain and lightning on the map', 'bi-cloud-lightning-rain-fill']].map(([name, title, icon]) => {
+                    const button = L.DomUtil.create('a', 'switch', bar);
+                    button.href = '#';
+                    button.title = title;
+                    button.setAttribute('role', 'button');
+                    button.setAttribute('aria-label', title);
+                    button.setAttribute('aria-pressed', 'false');
+                    button.innerHTML = '<i class="bi ' + icon + '" aria-hidden="true"></i>';
+                    L.DomEvent.on(button, 'click', event => {
+                        L.DomEvent.preventDefault(event);
+                        this[name] = !this[name];
+                    });
+                    return button;
                 });
                 return bar;
             };
@@ -365,6 +380,7 @@ new Vue({
         this.map.fitBounds(this.bounds);
         this.addButtons();
         this.$refs.wind.attach(this.map);
+        this.$refs.rain.attach(this.map);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

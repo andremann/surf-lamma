@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
     <link rel="stylesheet" href="./css/style.css?v=f1113c8d">
-    <link rel="stylesheet" href="./css/map.css?v=7101f4c2">
+    <link rel="stylesheet" href="./css/map.css?v=1e7a0481">
     <link rel="stylesheet" href="./css/xmas.css?v=14b746e3">
     <title>Surf LaMMA</title>
     <!-- The preview of links in WhatsApp and the like. It is the same for every
@@ -60,10 +60,11 @@
     <main id="spot-map" v-bind:class="{'place-open': place}">
         <div id="map" role="region" aria-label="Map of the spots"></div>
         <wind-map ref="wind" v-bind:on="wind" v-bind:mark="place ? hour : null" v-bind:mixed="mixed"></wind-map>
+        <rain-map ref="rain" v-bind:on="rain"></rain-map>
         <coming-up v-on:change="alerts = $event"></coming-up>
         <map-help ref="help"></map-help>
         <!-- To the page with the best spot of the day, in Italian. Only on the whole map, and not over the wind. -->
-        <a v-if="!place && !wind" class="todays-best" href="./oggi.html">
+        <a v-if="!place && !wind && !rain" class="todays-best" href="./oggi.html">
             <!-- A board and the wing of day-page.js, around the point where the fan opens -->
             <span class="gear" aria-hidden="true"><svg viewBox="0 0 340 190"><g transform="translate(185 230)"><g class="fan">
                 <g class="surfboard">
@@ -145,7 +146,8 @@
     <script src="./js/map-places.js?v=5f78e674"></script>
     <script src="./js/alerts.js?v=a9f89ed2"></script>
     <script src="./js/wind.js?v=925f57ac"></script>
-    <script src="./js/map.js?v=059dba82"></script>
+    <script src="./js/rain.js?v=4473e8ef"></script>
+    <script src="./js/map.js?v=94926d7e"></script>
 </body>
 
 </html>

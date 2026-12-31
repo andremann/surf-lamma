@@ -229,11 +229,11 @@
 
 /* The wind, see wind.js. Multiplied, the names on the map stay readable; the map is
    grey, or its blue and green would change the colours. */
-.windy .leaflet-tile { filter: grayscale(1) brightness(1.12); }
+:is(.windy, .rainy) .leaflet-tile-pane .leaflet-tile { filter: grayscale(1) brightness(1.12); }
 .leaflet-wind-colors-pane { mix-blend-mode: multiply; opacity: .85; pointer-events: none; }
 .leaflet-wind-streaks-pane { pointer-events: none; }
-.leaflet-bar a.wind { font-size: 1rem; }
-.leaflet-bar a.wind.on { background: var(--sea); color: #fff; }
+.leaflet-bar a.switch { font-size: 1rem; }
+.leaflet-bar a.switch.on { background: var(--sea); color: #fff; }
 /* Next to the buttons on the left, above the credits */
 .wind-bar { position: absolute; z-index: 1000; right: 10px; bottom: 26px; left: 54px; display: flex; align-items: center; gap: .5rem; max-width: 30rem; min-height: 2.75rem; padding: .3rem .7rem .3rem .4rem; border: 2px solid rgba(18, 48, 63, .3); border-radius: .6rem; background: #fff; background-clip: padding-box; color: var(--ink); font-size: .8rem; line-height: 1.2; cursor: auto; }
 .wind-bar > div:only-child { padding-left: .4rem; }
@@ -247,3 +247,11 @@
 .wind-bar .days { position: relative; height: .3rem; margin: -.1rem 8px 0; }
 .wind-bar .days i { position: absolute; top: 0; width: 1px; height: 100%; background: var(--quiet); }
 .wind-bar .spinner-border { width: .7rem; height: .7rem; border-width: .12em; }
+
+/* The rain, see rain.js. Its bar is like that of the wind. */
+:is(.leaflet-rain-pane, .leaflet-flashes-pane) { pointer-events: none; }
+.rain-bar .flashes .bi, .map-help .flash { color: #7a18b2; }
+.rain-bar .credits { color: var(--quiet); font-size: .65rem; }
+.rain-bar .credits a { color: inherit; }
+.rain-bar .flashes a { margin-left: .3rem; padding-block: .4rem; color: var(--sea); }
+.rain-bar .flashes a:hover { color: var(--mark); }
