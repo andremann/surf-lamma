@@ -255,3 +255,10 @@
 .rain-bar .credits a { color: inherit; }
 .rain-bar .flashes a { margin-left: .3rem; padding-block: .4rem; color: var(--sea); }
 .rain-bar .flashes a:hover { color: var(--mark); }
+/* Shorter on a small phone: a minus instead of "ago" */
+.rain-bar .when strong span { color: inherit; }
+.rain-bar .minus { display: none; }
+@media (max-width: 389.98px) {
+  .rain-bar .minus { display: inline; }
+  .rain-bar .ago { display: none; }
+}

@@ -66,18 +66,18 @@ Vue.component('rain-map', {
             <template v-else>
                 <button type="button" class="play" v-bind:aria-label="playing ? 'Pause' : 'Play the last two hours'" v-on:click="playing = !playing"><i class="bi" v-bind:class="playing ? 'bi-pause-fill' : 'bi-play-fill'" aria-hidden="true"></i></button>
                 <div class="when">
-                    <div><strong>{{ label }}</strong> <span class="flashes"><i class="bi bi-lightning-fill" aria-hidden="true"></i> {{ lightning }} <a v-bind:href="strikes" target="_blank" rel="noopener" title="Every strike as it happens, on Blitzortung.org">Live strikes</a></span></div>
+                    <div><strong>{{ clock(times[step]) }}, <span class="minus">−</span>{{ age }}<span class="ago"> ago</span></strong> <span class="flashes"><i class="bi bi-lightning-fill" aria-hidden="true"></i> {{ lightning }} <a v-bind:href="strikes" target="_blank" rel="noopener" title="Every strike as it happens, on Blitzortung.org">Live strikes</a></span></div>
                     <input type="range" min="0" v-bind:max="times.length - 1" v-bind:value="step" aria-label="Time of the radar" v-bind:aria-valuetext="label" v-on:input="playing = false; step = Number($event.target.value)">
                     <div class="credits">Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>, lightning by <a href="https://view.eumetsat.int/" target="_blank" rel="noopener">EUMETSAT</a></div>
                 </div>
             </template>
         </div>`,
     computed: {
-        label() {
-            const time = this.times[this.step];
-            const minutes = Math.round((this.now - time) / 60000);
-            return this.clock(time) + ', ' + (minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + ' h ' + String(minutes % 60).padStart(2, '0')) + ' ago';
+        age() {
+            const minutes = Math.round((this.now - this.times[this.step]) / 60000);
+            return minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + ' h ' + String(minutes % 60).padStart(2, '0');
         },
+        label() { return this.clock(this.times[this.step]) + ', ' + this.age + ' ago'; },
         lightning() {
             return this.until === undefined ? 'loading' : this.until === null ? 'no data' : 'to ' + this.clock(this.until);
         }
