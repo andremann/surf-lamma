@@ -384,6 +384,115 @@ Vue.component('mix-toggle', {
     }
 });
 
+// A small made-up table for the explanation, with arrows to what matters. The colours and
+// the boxes follow the same rules as the real one. Lengths are those of the drawing.
+const SAMPLE = { left: 58, wide: 28, high: 18, hours: 70, wind: 88, air: 200, waves: 284, now: 2.1, marked: 7 };
+// Three rows for each of `wind`, `air` and `waves`, the places of the parts from the top
+const SAMPLE_ROWS = [
+    { name: 'Wind', unit: 'kt', scale: WIND_SCALE, values: [5, 5, 6, 6, 8, 11, 13, 16, 17, 15] },
+    { name: 'Gusts', unit: 'kt', scale: WIND_SCALE, values: [7, 7, 8, 9, 11, 15, 17, 21, 23, 20] },
+    { name: 'Dir.', turns: [55, 55, 60, 60, 65, 70, 75, 75, 80, 80] },
+    { name: 'Air', unit: '°C', scale: HEAT_SCALE, values: [8, 8, 9, 11, 12, 14, 15, 15, 14, 13] },
+    { name: 'Clouds', unit: '%', scale: CLOUD_SCALE, hideZero: true, values: [0, 0, 0, 0, 10, 25, 40, 65, 80, 95] },
+    { name: 'Rain', unit: 'mm', scale: RAIN_SCALE, digits: 1, hideZero: true, values: [0, 0, 0, 0, 0, 0, 0, .2, .6, 1.4] },
+    { name: 'Waves', unit: 'm', scale: HEIGHT_SCALE, digits: 1, values: [.5, .6, .7, .8, .8, .8, .9, 1, 1.1, 1.1] },
+    { name: 'Period', unit: 's', scale: PERIOD_SCALE, values: [6, 7, 8, 8, 8, 8, 8, 7, 7, 7] },
+    { name: 'Dir.', turns: [60, 60, 60, 60, 60, 60, 65, 65, 70, 70] }
+];
+// What the arrows point at: the lines of the words with where they are, and the arrow from
+// there, with a bend, to its point
+const SAMPLE_NOTES = [
+    { words: ['The model, its grid', 'and last update'], at: [0, 1], arrow: [16, 19, 9, 28, 11, 40] },
+    { words: ['Night'], at: [90, 43], middle: true, arrow: [84, 48, 76, 54, 73, 67] },
+    { words: ['Now'], at: [134, 43], middle: true, arrow: [130, 48, 121, 54, 117, 67] },
+    { words: ['The hour you marked,', 'with a click or a tap'], at: [262, 27], middle: true, arrow: [262, 45, 270, 54, 268, 67] },
+    { words: ['Where the wind', 'is going'], at: [0, 168], arrow: [52, 157, 66, 156, 71, 144] },
+    { words: ['Borderline'], at: [160, 178], middle: true, kind: 'windsurfing', arrow: [172, 167, 196, 164, 208, 146] },
+    { words: ['Good for windsurfing', 'and wingfoiling'], at: [280, 172], middle: true, kind: 'windsurfing', arrow: [284, 160, 291, 155, 292, 145] },
+    { words: ['Blank: no clouds or rain'], at: [134, 273], middle: true, arrow: [124, 262, 130, 256, 130, 243] },
+    { words: ['Good for surfing'], at: [142, 369], middle: true, kind: 'surfing', arrow: [136, 357, 143, 352, 144, 341] },
+    { words: ['Colours: stronger wind,', 'higher or longer waves'], at: [274, 362], middle: true, arrow: [303, 351, 311, 342, 310, 321] }
+];
+
+// The runs of the hours that are marked, as [first, how many]
+function sampleRuns(marks) {
+    return marks.reduce((runs, mark, i) => {
+        if (mark && marks[i - 1]) runs[runs.length - 1][1]++;
+        else if (mark) runs.push([i, 1]);
+        return runs;
+    }, []);
+}
+
+Vue.component('compare-sample', {
+    data() {
+        const { left, wide, high, wind, air, waves } = SAMPLE;
+        const [speeds, gusts, , , , , heights, periods] = SAMPLE_ROWS.map(row => row.values);
+        const windy = speeds.map((speed, i) => i > 0 && (speed >= WINDY.wind || speed >= WINDY.gustyWind && gusts[i] >= WINDY.gusts));
+        const sure = speeds.map((speed, i) => windy[i] && speed >= WINDY.wind);
+        const good = speeds.map((speed, i) => i > 0 && PROMISING.waves.some(least => heights[i] >= least.height && periods[i] >= least.period) && speed <= PROMISING.wind);
+        // Three rows high. The sides are only at the ends of a run, as in the table.
+        const box = (kind, top, whole) => ([first, length]) => {
+            const [x, right, bottom] = [left + first * wide, left + (first + length) * wide, top + 3 * high];
+            const open = whole && whole[first - 1] ? 'M' + x + ',' + top : 'M' + x + ',' + bottom + ' V' + top;
+            const end = whole && whole[first + length] ? ' M' + right + ',' + bottom : ' V' + bottom;
+            return { kind: kind, d: open + ' H' + right + end + ' H' + x };
+        };
+        return Object.freeze({
+            size: SAMPLE,
+            model: MODELS[0],
+            hours: speeds.map((speed, i) => ({ name: String(6 + i).padStart(2, '0'), x: left + i * wide, night: i === 0, marked: i === SAMPLE.marked })),
+            rows: SAMPLE_ROWS.map((row, r) => {
+                const y = [wind, air, waves][Math.floor(r / 3)] + r % 3 * high;
+                return { name: row.name, unit: row.unit, y: y, cells: (row.values || row.turns).map((value, i) => ({
+                    x: left + i * wide, night: i === 0, color: row.scale && (value || !row.hideZero) ? shade(row.scale, value) : '#fff',
+                    text: row.values && (value || !row.hideZero) ? value.toFixed(row.digits || 0) : null, turn: row.turns ? value : null
+                })) };
+            }),
+            boxes: [].concat(
+                sampleRuns(good).map(box('surfing', waves)),
+                sampleRuns(sure).map(box('windsurfing', wind, windy)),
+                sampleRuns(windy.map((mark, i) => mark && !sure[i])).map(box('windsurfing gusty', wind, windy))
+            ),
+            notes: SAMPLE_NOTES.map(({ words, at, middle, kind, arrow: [x, y, bendX, bendY, toX, toY] }) => {
+                // The two sides of the head, around the way the arrow comes from. That is
+                // seen from a point of the curve as far back as the head is long: at the very
+                // tip a short curve has turned too much, and the head would look askew.
+                const curve = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * t * (1 - t) * b + t * t * c;
+                let t = 1;
+                while (t > 0 && Math.hypot(curve(x, bendX, toX, t) - toX, curve(y, bendY, toY, t) - toY) < 5.5) t -= .02;
+                const from = Math.atan2(curve(y, bendY, toY, t) - toY, curve(x, bendX, toX, t) - toX);
+                const side = turn => (toX + 5.5 * Math.cos(from + turn)).toFixed(1) + ',' + (toY + 5.5 * Math.sin(from + turn)).toFixed(1);
+                return { words: words, at: at, middle: middle, kind: kind, d: 'M' + [x, y] + ' Q' + [bendX, bendY] + ' ' + [toX, toY] + ' M' + side(.6) + ' L' + [toX, toY] + ' L' + side(-.6) };
+            })
+        });
+    },
+    template: `
+        <svg class="compare-sample" viewBox="0 -12 340 390" role="img" aria-label="A piece of the table, with arrows to its parts. They are explained below.">
+            <text class="model" x="0" y="53">{{ model.label }}</text>
+            <text class="quiet" x="0" y="66">{{ model.grid }}</text>
+            <text class="quiet" x="0" v-bind:y="size.hours + 12">08:40</text>
+            <g v-for="hour in hours" v-bind:key="hour.name">
+                <rect v-if="hour.night || hour.marked" v-bind:class="{night: hour.night, marked: hour.marked}" v-bind:x="hour.x" v-bind:y="size.hours" v-bind:width="size.wide - 1" v-bind:height="size.high - 1" />
+                <text class="quiet" v-bind:class="{marked: hour.marked}" v-bind:x="hour.x + size.wide / 2" v-bind:y="size.hours + 12.5" text-anchor="middle">{{ hour.name }}</text>
+            </g>
+            <g v-for="row in rows" v-bind:key="row.y">
+                <text x="0" v-bind:y="row.y + 12.5">{{ row.name }}<tspan v-if="row.unit" class="quiet" dx="3">{{ row.unit }}</tspan></text>
+                <g v-for="cell in row.cells" v-bind:key="cell.x">
+                    <rect v-bind:x="cell.x" v-bind:y="row.y" v-bind:width="size.wide - 1" v-bind:height="size.high - 1" v-bind:fill="cell.color" />
+                    <rect v-if="cell.night" class="night" v-bind:x="cell.x" v-bind:y="row.y" v-bind:width="size.wide - 1" v-bind:height="size.high - 1" />
+                    <text v-if="cell.text" v-bind:x="cell.x + size.wide / 2" v-bind:y="row.y + 12.5" text-anchor="middle">{{ cell.text }}</text>
+                    <path v-else-if="cell.turn !== null" class="turn" d="M0,5 V-5 M-3,-2 L0,-5 L3,-2" v-bind:transform="'translate(' + (cell.x + size.wide / 2) + ' ' + (row.y + size.high / 2) + ') rotate(' + cell.turn + ')'" />
+                </g>
+            </g>
+            <path v-for="(part, i) in ['M0,' + size.hours + ' V' + (size.wind + 3 * size.high), 'M0,' + size.air + ' V' + (size.air + 3 * size.high), 'M0,' + size.waves + ' V' + (size.waves + 3 * size.high)]" v-bind:key="'now' + i" class="now" v-bind:d="part" v-bind:transform="'translate(' + (size.left + size.now * size.wide) + ')'" />
+            <path v-for="(box, i) in boxes" v-bind:key="'box' + i" class="frame" v-bind:class="box.kind" v-bind:d="box.d" />
+            <g v-for="note in notes" v-bind:key="note.words[0]" class="note" v-bind:class="note.kind">
+                <text v-for="(line, i) in note.words" v-bind:key="i" v-bind:x="note.at[0]" v-bind:y="note.at[1] + i * 13" v-bind:text-anchor="note.middle ? 'middle' : null">{{ line }}</text>
+                <path v-bind:d="note.d" />
+            </g>
+        </svg>`
+});
+
 // The link next to the tabs that opens the explanation of the table
 Vue.component('compare-help', {
     data: () => ({ promising: PROMISING, windy: WINDY, hours: PROMISING_HOURS }),
@@ -397,6 +506,7 @@ Vue.component('compare-help', {
                         <h2>How to read the table</h2>
                         <button type="button" class="btn-close" aria-label="Close" v-on:click="$refs.help.close()"></button>
                     </header>
+                    <compare-sample></compare-sample>
                     <h3>Promising hours</h3>
                     <ul>
                         <li><span class="key surfing">Surfing</span> waves from {{ promising.waves.map(least => least.height + ' m and ' + least.period + ' s').join(', or ') }}, with wind up to {{ promising.wind }} knots, or {{ promising.landWind }} from the land.</li>
@@ -410,7 +520,7 @@ Vue.component('compare-help', {
                         <li>Hours are in Italian time. The red line is now, and night hours are light grey.</li>
                         <li>Arrows point where the wind and the waves are going.</li>
                         <li>Waves are wind sea and swell together.</li>
-                        <li>Hours without clouds or rain are blank.</li>
+                        <li>Clouds have a row each for high, mid and low ones. Hours without clouds or rain are blank.</li>
                     </ul>
                     <h3>The models</h3>
                     <ul>

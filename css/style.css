@@ -234,6 +234,21 @@ footer p { margin: 0; }
 :is(.compare-help, .coming-up, .map-help) ul { margin: 0; padding-left: 1.1rem; }
 :is(.compare-help, .coming-up, .map-help) li { margin-bottom: .35rem; line-height: 1.5; }
 
+/* The piece of table in the explanation, see compare-sample in compare.js */
+.compare-sample { display: block; width: 100%; max-width: 29rem; margin: .25rem auto 0; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.compare-sample text { fill: var(--ink); }
+.compare-sample .model { font-size: 11.5px; font-weight: 800; }
+.compare-sample .quiet { fill: var(--quiet); font-size: 9.5px; }
+.compare-sample rect.night { fill: #e4ebf0; mix-blend-mode: multiply; }
+.compare-sample rect.marked { fill: var(--ink); }
+.compare-sample text.marked { fill: #fff; font-weight: 700; }
+.compare-sample path { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.compare-sample .now { stroke: #e5383b; }
+.compare-sample .frame { stroke: var(--box); stroke-width: 2.2; }
+.compare-sample .frame.gusty { stroke-dasharray: 4 4; stroke-linecap: butt; }
+.compare-sample .note text { fill: var(--box, var(--quiet)); font-size: 11px; font-weight: 700; }
+.compare-sample .note path { stroke: var(--box, var(--quiet)); stroke-width: 1.6; }
+
 /* One block of rows for each model; the names stay in view */
 .compare-scroll { position: relative; margin-block: .75rem; overflow-x: auto; }
 /* The current time. The names of models and days stay above it. */
