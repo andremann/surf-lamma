@@ -26,6 +26,7 @@ function load(coast, state) {
         Vue: { observable: data => data, component() {} },
         Image: class {},
         document: { hidden: true },
+        window: { addEventListener() {} }, // nothing that waits for the page to load is needed
         performance: { getEntriesByType: () => [] },
         async fetch(address) {
             try {
