@@ -1,8 +1,9 @@
 // The pages domani.html and oggi.html: where to go for the wind tomorrow, or in what is
 // left of today, in Italian. Without wind it is where to surf, if the waves are good. What they show is in day-page.js.
 // For every place and hour it takes the mix of the models in compare.js, and the
-// best run of daylight hours wins. But if home is good enough
-// it comes first, and the others are only those that are as good or better.
+// best run of daylight hours wins. But if home is good enough it comes first, and the
+// others are only those that are as good or better. It comes first with too much wind
+// too: then the others are those where it is less.
 
 // The places of the map, see PLACES in map.js, without those that the alerts
 // leave to a spot next to them
@@ -29,6 +30,8 @@ const LANDS = { Baratti: [60, 200], Perelli: [300, 110], Carbonifera: [300, 110]
 const WIND_VALUE = [[8, 0], [WINDY.wind, .5], [16, .9], [19, 1], [25, 1], [32, .5], [40, 0]];
 // Too much to go out: the mean wind of the best hours, or the strongest gust in them, in knots
 const GALE = { wind: 32, gusts: 40 };
+// Less wind is too much with high waves: the strongest gust, in knots, with the highest waves, in metres
+const ROUGH = { gusts: 30, height: 2 };
 const WINDS = [['nord', 'Tramontana'], ['nord-est', 'Grecale'], ['est', 'Levante'], ['sud-est', 'Scirocco'],
     ['sud', 'Ostro'], ['sud-ovest', 'Libeccio'], ['ovest', 'Ponente'], ['nord-ovest', 'Maestrale']];
 // The Douglas scale: each name is for waves up to that height
@@ -36,6 +39,13 @@ const SEAS = [[.1, 'Quasi calmo'], [.5, 'Poco mosso'], [1.25, 'Mosso'], [2.5, 'M
 
 const known = value => value !== null && value !== undefined;
 const mean = values => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+
+// The lowest and the highest of some values, like 18–24, or one number if they are the same.
+// The characters around the dash, which do not show, keep the two on one line.
+function rangeOf(values, digits = 0) {
+    const [low, high] = [Math.min(...values), Math.max(...values)].map(value => value.toFixed(digits).replace('.', ','));
+    return low === high ? low : low + '\u2060–\u2060' + high;
+}
 
 function windValue(wind) {
     const next = WIND_VALUE.findIndex(([knots]) => knots > wind);
@@ -141,12 +151,15 @@ function advice(place, hours, found) {
     const label = time => String(Number(time.slice(11, 13)));
     // Each model by its mean over those hours
     const models = MODELS.map((model, m) => mean(inside.map(hour => hour.speeds[m]).filter(known))).filter(known);
+    const all = field => inside.map(hour => hour[field]).filter(known);
+    const rough = gusts >= ROUGH.gusts && Number(Math.max(0, ...all('height')).toFixed(1)) >= ROUGH.height;
     const landward = inside.filter(hour => hour.fromLand).length * 2 > inside.length;
     return {
         id: place.id, name: place.name, value: run.value, windy: run.windy, surf: Boolean(run.surf), away: distance(place.at, HOME.at),
         from: label(inside[0].time), to: String(Number(label(inside[inside.length - 1].time)) + 1),
-        wind: Math.round(average('wind')), gusts: gusts, gale: run.windy && (Math.round(average('wind')) >= GALE.wind || gusts >= GALE.gusts), degrees: degrees, windFrom: windOf(degrees)[0], windName: windOf(degrees)[1],
-        sea: height === null ? null : { height: height.toFixed(1).replace('.', ','), meters: height, period: Math.round(average('period')), name: SEAS.find(([top]) => height <= top)[1] },
+        wind: Math.round(average('wind')), gusts: gusts, winds: rangeOf(all('wind')), blows: rangeOf(all('gusts')),
+        gale: run.windy && (Math.round(average('wind')) >= GALE.wind || gusts >= GALE.gusts) || Boolean(run.windy || run.surf) && rough, degrees: degrees, windFrom: windOf(degrees)[0], windName: windOf(degrees)[1],
+        sea: height === null ? null : { height: rangeOf(all('height'), 1), meters: height, period: Math.round(average('period')), name: SEAS.find(([top]) => height <= top)[1] },
         air: Math.round(average('air')), sky: skyOf(average('clouds'), rain / inside.length), rain: rain >= .1 ? rain.toFixed(1).replace('.', ',') : null,
         agree: models.filter(wind => Math.round(wind) >= WINDY.wind).length, models: models.length,
         hours: hours.map((hour, i) => ({
@@ -253,11 +266,11 @@ new Vue({
             return this.date && new Date(this.date + 'T12:00Z').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
         },
         best() { return this.ranked[0]; },
-        // Two more with wind or waves, not next door to the ones before
+        // Two more with wind or waves, and not too much, not next door to the ones before
         others() {
             return this.ranked.slice(1).reduce((chosen, one) => {
                 const far = [this.best].concat(chosen).every(other => distance(this.at(one), this.at(other)) >= 10);
-                return (one.windy || one.surf) && one.gale === this.best.gale && far && chosen.length < 2 ? chosen.concat(one) : chosen;
+                return (one.windy || one.surf) && !one.gale && far && chosen.length < 2 ? chosen.concat(one) : chosen;
             }, []);
         },
         verdict() {
@@ -266,9 +279,9 @@ new Vue({
             if (this.status !== 'ready') return { go: true };
             const day = this.today ? 'Oggi' : 'Domani';
             const near = best.id === HOME.id ? ' a km0:' : ':'; // no need to travel
+            if (best.gale) return { go: false, storm: true, title: day + ' è troppo!', text: 'Burrasca ' + this.toPlace(best.name) + ': meglio guardare il mare da riva.' };
             if (best.surf) return { go: true, title: 'Si surfa' + near };
             if (!best.windy) return { go: false, title: day + ' si riposa.', text: (this.today ? 'Da adesso in poi vento' : 'Vento') + ' non ce n\'è abbastanza, da nessuna parte.' };
-            if (best.gale) return { go: false, storm: true, title: day + ' è troppo!', text: 'Vento da burrasca: meglio guardare il mare da riva.' };
             if (best.agree * 2 <= best.models) return { go: true, title: 'Forse sì:' };
             return { go: true, title: (best.wind >= 16 ? 'Si vola' : 'Si esce') + near };
         },
@@ -379,18 +392,19 @@ new Vue({
                     const hours = hoursAt(place);
                     const run = surfRun(hours);
                     return run && advice(place, hours, run);
-                }).filter(Boolean).sort((a, b) => b.value - a.value);
+                }).filter(Boolean).sort((a, b) => a.gale - b.gale || b.value - a.value);
                 let ranked = DAY_PLACES.map(place => advice(place, hoursAt(place))).filter(Boolean);
                 if (!ranked.length) throw new Error('No data');
-                // No need to travel when there is wind at home, and not too much, or waves to surf
+                // No need to travel when there is wind at home, or waves to surf. With too much it
+                // is still the place to tell about.
                 const homeHours = hoursAt(HOME);
                 const windy = advice(HOME, homeHours);
                 const waving = COAST.surf.includes(HOME.id) && surfRun(homeHours);
-                const home = windy && windy.windy && !windy.gale ? windy : waving && !(windy && windy.gale) ? advice(HOME, homeHours, waving) : null;
+                const home = windy && windy.windy ? windy : waving ? advice(HOME, homeHours, waving) : null;
                 if (home) {
                     // Wind is better than waves alone
-                    const flying = ranked.filter(one => one.windy && !one.gale && (home.surf || par(one, home))).sort((a, b) => b.value - a.value);
-                    const better = home.surf ? flying.concat(surfing().filter(one => par(one, home))) : flying;
+                    const flying = ranked.filter(one => one.windy && !one.gale && (home.surf || home.gale || par(one, home))).sort((a, b) => b.value - a.value);
+                    const better = home.surf || home.gale ? flying.concat(surfing().filter(one => home.gale || par(one, home))) : flying;
                     this.ranked = Object.freeze([home].concat(better.filter(one => one.id !== home.id)));
                     this.status = 'ready';
                     return;

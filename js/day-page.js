@@ -117,13 +117,14 @@ const DAY_PAGE = `
     </header>
 
     <section v-if="status === 'ready'">
-        <p v-if="!verdict.go" class="where"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Il meglio che c'è: <a class="spot" v-bind:href="best.link"><strong>{{ best.name }}</strong></a>, dalle {{ best.from }} alle {{ best.to }}</p>
+        <p v-if="!verdict.go" class="where"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> <template v-if="!verdict.storm">Il meglio che c'è: </template><a class="spot" v-bind:href="best.link"><strong>{{ best.name }}</strong></a>, dalle {{ best.from }} alle {{ best.to }}<template v-if="verdict.storm && others.length">. Meglio
+            <template v-for="(other, i) in others">{{ i ? ' o ' : '' }}<a class="spot" v-bind:href="other.link" v-bind:key="other.id"><strong>{{ other.name }}</strong></a></template>, dove è meno forte</template></p>
         <div class="cards">
             <article class="wind">
                 <h2><i class="bi bi-wind" aria-hidden="true"></i> Vento</h2>
-                <p class="big">{{ best.wind }} <small>nodi</small></p>
+                <p class="big">{{ best.winds }} <small>nodi</small></p>
                 <p><i class="bi bi-arrow-down turn" aria-hidden="true" v-bind:style="{transform: 'rotate(' + best.degrees + 'deg)'}"></i> <strong>{{ best.windName }}</strong> da {{ best.windFrom }}</p>
-                <p>raffiche fino a {{ best.gusts }} nodi</p>
+                <p>raffiche {{ best.blows }} nodi</p>
             </article>
             <article class="sea">
                 <h2><i class="bi bi-water" aria-hidden="true"></i> Mare</h2>
@@ -158,11 +159,11 @@ const DAY_PAGE = `
         </ol>
 
         <template v-if="others.length">
-            <h2>Oppure</h2>
+            <h2>{{ verdict.storm ? 'Dove è meno forte' : 'Oppure' }}</h2>
             <ul class="others">
                 <li v-for="other in others" v-bind:key="other.id"><a v-bind:href="other.link"><strong>{{ other.name }}</strong>
                     <span><i class="bi bi-clock" aria-hidden="true"></i> {{ other.from }}–{{ other.to }}</span>
-                    <span><i class="bi bi-arrow-down turn" aria-hidden="true" v-bind:style="{transform: 'rotate(' + other.degrees + 'deg)'}"></i> {{ other.wind }} nodi</span>
+                    <span><i class="bi bi-arrow-down turn" aria-hidden="true" v-bind:style="{transform: 'rotate(' + other.degrees + 'deg)'}"></i> {{ other.winds }} nodi</span>
                     <span v-if="other.sea"><i class="bi bi-water" aria-hidden="true"></i> {{ other.sea.height }} m</span></a></li>
             </ul>
         </template>

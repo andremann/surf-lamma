@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
     <link rel="stylesheet" href="./css/style.css?v=5ab4ea6a">
-    <link rel="stylesheet" href="./css/map.css?v=8fa83bd9">
+    <link rel="stylesheet" href="./css/map.css?v=74bc1140">
     <link rel="stylesheet" href="./css/xmas.css?v=14b746e3">
     <title>Surf LaMMA</title>
     <!-- The preview of links in WhatsApp and the like. It is the same for every
@@ -65,8 +65,15 @@
         <map-help ref="help"></map-help>
         <!-- To the page with the best spot of the day, in Italian. Only on the whole map, and not over the wind. -->
         <a v-if="!place && !wind && !rain" class="todays-best" href="./oggi.html">
-            <!-- A board and the wing of day-page.js, around the point where the fan opens -->
+            <!-- A windsurf sail, a board and the wing of day-page.js, around the point where the fan opens -->
             <span class="gear" aria-hidden="true"><svg viewBox="0 0 340 190"><g transform="translate(185 230)"><g class="fan">
+                <g class="sail"><g transform="scale(-1 1)">
+                    <path class="cloth" d="M2,-20 C10,-100 4,-180 -22,-246 C-50,-214 -84,-150 -90,-96 Z" />
+                    <path class="panel" d="M7,-92 C7,-118 4,-144 -2,-172 L-74,-148 Q-86,-122 -90,-96 L-46,-59 Z" />
+                    <path class="batten" d="M-2,-172 L-74,-148 M7,-118 L-86,-118" />
+                    <path class="mast" d="M0,0 C12,-100 6,-180 -22,-246" />
+                    <path class="boom" d="M6,-92 Q-48,-72 -94,-96" />
+                </g></g>
                 <g class="surfboard">
                     <path class="outline" d="M0,-215 C17,-215 28,-161 28,-109 V0 H-28 V-109 C-28,-161 -17,-215 0,-215 Z" />
                     <path class="stripe" d="M-24,-151 H24 V-133 H-24 Z" />
