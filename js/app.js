@@ -10,7 +10,8 @@ Vue.component('forecast-map', {
         <figure v-bind:class="status">
             <figcaption>{{ title }}</figcaption>
             <div class="picture">
-                <img v-bind:src="src" v-bind:alt="title + ' map'" v-on:load="loaded" v-on:error="status = 'error'" />
+                <!-- Lazy, so that the page does not count as loading until LaMMA answers -->
+                <img loading="lazy" v-bind:src="src" v-bind:alt="title + ' map'" v-on:load="loaded" v-on:error="status = 'error'" />
                 <div v-if="night && status !== 'error'" class="dark"></div>
             </div>
             <p v-if="status === 'error'" role="status">This map is not available. Try another step.</p>

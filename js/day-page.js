@@ -49,7 +49,8 @@ const DAY_PAGE = `
                     </template>
                     <path v-else d="M-520,90 Q-370,66 -285,-30 Q-215,-112 -150,-104 Q-100,-98 -50,-50 Q10,4 130,32 Q260,56 420,70 V220 H-520 Z" />
                 </g>
-                <g class="bob">
+                <!-- Nobody until the forecast tells who is there -->
+                <g v-if="status === 'ready'" class="bob">
                 <wave-surfer v-if="surf && best.surf"></wave-surfer>
                 <self-rider v-else-if="surf" key="surf" surf></self-rider>
                 <!-- He jumps by himself, until someone presses: see foil-rider.js -->

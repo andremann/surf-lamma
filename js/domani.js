@@ -69,8 +69,9 @@ function skyOf(clouds, rain) {
 // those from now on.
 function dayHours(place, wind, waves, date) {
     const winds = MODELS.map(model => model.wind);
+    const now = italianHour(); // slow, and there are hundreds of hours
     return wind.time.map((time, i) => {
-        if (time.slice(0, 10) !== date || time < italianHour() || isNight(fromItalian(time), place.at)) return null;
+        if (time.slice(0, 10) !== date || time < now || isNight(fromItalian(time), place.at)) return null;
         const mixed = field => wind[field + '_mix'][i];
         const speeds = winds.map(name => (wind['wind_speed_10m_' + name] || [])[i]);
         if (!known(mixed('wind_speed_10m')) || !known(mixed('wind_direction_10m'))) return null;
@@ -95,7 +96,8 @@ function dayHours(place, wind, waves, date) {
 
 // Whether there is still time to go out on a day: enough daylight hours somewhere
 function daylight(date) {
-    const hours = Array.from({ length: 24 }, (none, i) => date + 'T' + String(i).padStart(2, '0') + ':00').filter(time => time >= italianHour());
+    const now = italianHour();
+    const hours = Array.from({ length: 24 }, (none, i) => date + 'T' + String(i).padStart(2, '0') + ':00').filter(time => time >= now);
     return DAY_PLACES.some(place => hours.filter(time => !isNight(fromItalian(time), place.at)).length >= PROMISING_HOURS);
 }
 
@@ -321,6 +323,14 @@ new Vue({
         }
     },
     methods: {
+        // From the drawing it waits with to that of the forecast: one fades into the other,
+        // where the browser can do it
+        fade(change) {
+            if (!document.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+            const fading = document.startViewTransition(() => { change(); return this.$nextTick(); });
+            fading.ready.catch(() => {}); // it may be skipped, and the change is made anyway
+            return fading.updateCallbackDone;
+        },
         // Takes over from the height he has now, as he may be jumping
         press(event) {
             if (!this.flies || event.button) return;
@@ -352,7 +362,8 @@ new Vue({
             ]).then(([[wind], [waves]]) => {
                 addMix(wind, 'wind', italianHour(), undefined, [{ field: 'cloud_cover' }]);
                 if (waves) addMix(waves, 'waves', italianHour());
-                this.now = Object.freeze(weatherNow(wind, waves));
+                const now = Object.freeze(weatherNow(wind, waves));
+                return this.fade(() => { this.now = now; });
             }).catch(() => {});
         },
         load(ahead) {
@@ -368,6 +379,9 @@ new Vue({
                 return this.askNow();
             }
             const positions = ALL_PLACES.map(place => place.at);
+            // The icons are in a font that the browser asks for only when there is one to show.
+            // Without waiting they would come late, and move the words next to them.
+            const icons = document.fonts ? Promise.race([document.fonts.load('1rem bootstrap-icons'), new Promise(done => setTimeout(done, 3000))]).catch(() => {}) : null;
             return Promise.all([
                 alertData('api', 'forecast', positions, 'wind', {
                     wind_speed_unit: 'kn', forecast_days: days + 1,
@@ -376,7 +390,8 @@ new Vue({
                 alertData('marine-api', 'marine', positions, 'waves', { forecast_days: days + 1 }).catch(() => null),
                 // Where each model ends, for its weight in the mix: the same for all the places
                 alertData('api', 'forecast', [HOME.at], 'wind', { hourly: 'wind_speed_10m', forecast_days: COMPARE_DAYS }),
-                alertData('marine-api', 'marine', [HOME.at], 'waves', { hourly: 'wave_height', forecast_days: COMPARE_DAYS }).catch(() => null)
+                alertData('marine-api', 'marine', [HOME.at], 'waves', { hourly: 'wave_height', forecast_days: COMPARE_DAYS }).catch(() => null),
+                icons
             ]).then(([wind, waves, [allWind], allWaves]) => {
                 const now = italianHour();
                 wind.forEach(one => addMix(one, 'wind', now, lastTimes(allWind, 'wind'), [{ field: 'cloud_cover' }]));
@@ -405,9 +420,10 @@ new Vue({
                     // Wind is better than waves alone
                     const flying = ranked.filter(one => one.windy && !one.gale && (home.surf || home.gale || par(one, home))).sort((a, b) => b.value - a.value);
                     const better = home.surf || home.gale ? flying.concat(surfing().filter(one => home.gale || par(one, home))) : flying;
-                    this.ranked = Object.freeze([home].concat(better.filter(one => one.id !== home.id)));
-                    this.status = 'ready';
-                    return;
+                    return this.fade(() => {
+                        this.ranked = Object.freeze([home].concat(better.filter(one => one.id !== home.id)));
+                        this.status = 'ready';
+                    });
                 }
                 // A place with too much wind comes after any other with enough
                 const order = one => one.windy ? one.gale ? 1 : 2 : 0;
@@ -418,8 +434,10 @@ new Vue({
                 }
                 // Of those on par the closest to home wins
                 const close = ranked.filter(one => order(one) === order(ranked[0]) && par(one, ranked[0])).sort((a, b) => a.away - b.away);
-                this.ranked = Object.freeze([close[0]].concat(ranked.filter(one => one !== close[0])));
-                this.status = 'ready';
+                return this.fade(() => {
+                    this.ranked = Object.freeze([close[0]].concat(ranked.filter(one => one !== close[0])));
+                    this.status = 'ready';
+                });
             }).catch(() => { this.status = 'error'; });
         }
     },

@@ -35,8 +35,11 @@ function lammaCheck() {
     });
 }
 
+// Only after the page has loaded: the browser shows it as still loading for as long as it
+// waits for a picture asked for before, which is minutes when LaMMA does not answer
+if (document.readyState === 'complete') lammaCheck();
+else window.addEventListener('load', lammaCheck);
 // A new forecast can come out while the page is open
-lammaCheck();
 setInterval(() => { if (!document.hidden && Date.now() - lammaForecast.now > HOUR / 4) lammaCheck(); }, HOUR / 60);
 
 // The step for about now
