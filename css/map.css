@@ -199,9 +199,10 @@
 .todays-best .stripe, .todays-best .cloth { fill: var(--mark); }
 .todays-best .panel { fill: #fff; }
 .todays-best .sail .cloth { fill: var(--sand); }
-.todays-best :is(.batten, .mast, .boom) { fill: none; stroke: var(--sea); stroke-width: 4; stroke-linecap: round; }
-.todays-best .mast { stroke-width: 8; }
-.todays-best .boom { stroke: var(--mark); stroke-width: 7; }
+.todays-best .sail .band { fill: var(--mark); }
+.todays-best .sail path:is(.outline, .batten, .stripes, .mast, .boom) { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+.todays-best .sail .mast { stroke-linecap: round; }
+.todays-best .sail path.boom { stroke: var(--mark); stroke-width: 9; stroke-linecap: round; }
 .todays-best .tubes { fill: var(--sand); }
 .todays-best:hover { color: var(--ink); }
 .todays-best:hover .words { background-color: var(--water); }

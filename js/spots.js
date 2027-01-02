@@ -62,7 +62,7 @@ const SPOTS = [
     // At the Miramare campsite
     { id: 'Maroccone', name: 'Maroccone', at: [43.4817, 10.3301], windy: 'https://www.windy.com/43.482/10.330/wind?arome,43.412,10.330,11,p:kitespots', widgets: [] },
     {
-        id: 'Quercianella', name: 'Quercianella', at: [43.4588, 10.3650],
+        id: 'Quercianella', name: 'Quercianella', at: [43.4589, 10.3627],
         windy: 'https://www.windy.com/43.459/10.368/wind?arome,43.389,10.368,11,p:kitespots',
         widgets: [
             { label: 'WG', spot: 49000, model: 100, uid: 'wg_fwdg_49000_100_1694415054160', options: { fhours: 336 } }
@@ -77,7 +77,7 @@ const SPOTS = [
         ]
     },
     {
-        id: 'Vada', name: 'Vada', at: [43.3572, 10.4443], widgets: [
+        id: 'Vada', name: 'Vada', at: [43.3659, 10.4395], widgets: [
             wg(1354841)
         ]
     },
