@@ -66,8 +66,9 @@ const COMPARE_PAST = 2; // hours shown before the current one, if they are of to
 // What makes an hour promising for surfing, from dawn to dusk and with the values as
 // shown in the table. Wind from the land keeps the waves clean, so it may be
 // stronger; where the land is depends on the coast, see COAST.
-// Each of `waves` is enough: longer waves may be a little lower.
-const PROMISING = { waves: [{ height: .5, period: 8 }, { height: .6, period: 7 }], wind: 10, landWind: 18 };
+// Each of `waves` is enough: longer waves may be a little lower. Gusts have the same
+// limit from everywhere, and do not count where a model has none.
+const PROMISING = { waves: [{ height: .5, period: 8 }, { height: .6, period: 7 }], wind: 10, landWind: 18, gusts: 18 };
 // The same for windsurfing and wingfoiling, in knots: enough wind without the
 // gusts, or a little less with good gusts: borderline, the dashed part of a box
 const WINDY = { wind: 12, gustyWind: 11, gusts: 15 };
@@ -75,13 +76,14 @@ const WINDY = { wind: 12, gustyWind: 11, gusts: 15 };
 // Good hours in a row need at least this many by day to count
 const PROMISING_HOURS = 2;
 
-function promising(height, period, wind, direction) {
+function promising(height, period, wind, direction, gusts) {
     if ([height, period, wind, direction].some(value => value === null || value === undefined)) return false;
     const [from, to] = COAST.land;
     // The land may be across north, like from 290 to 40
     const fromLand = from < to ? direction >= from && direction <= to : direction >= from || direction <= to;
     return PROMISING.waves.some(least => Number(height.toFixed(1)) >= least.height && Math.round(period) >= least.period)
-        && Math.round(wind) <= (fromLand ? PROMISING.landWind : PROMISING.wind);
+        && Math.round(wind) <= (fromLand ? PROMISING.landWind : PROMISING.wind)
+        && !(Math.round(gusts) > PROMISING.gusts);
 }
 
 // The moment of an Italian time like 2026-12-23T10:00. Each is worked out once: it
@@ -132,7 +134,7 @@ function judge(hours, get) {
     const lit = all => near(all).map((mark, i, marks) => mark && hours.slice(...run(marks, i)).filter(hour => !hour.night).length >= PROMISING_HOURS);
     const [height, period] = ['wave_height', 'wave_period'].map(field => get('waves', field));
     const [speed, direction, gusts] = ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m'].map(field => get('wind', field));
-    const good = lit(hours.map((hour, i) => promising(height(i), period(i), speed(i), direction(i))));
+    const good = lit(hours.map((hour, i) => promising(height(i), period(i), speed(i), direction(i), gusts(i))));
     const enough = hours.map((hour, i) => Math.round(speed(i)) >= WINDY.wind);
     const windy = lit(hours.map((hour, i) => enough[i] || (Math.round(speed(i)) >= WINDY.gustyWind && Math.round(gusts(i)) >= WINDY.gusts)));
     return {
@@ -429,7 +431,7 @@ Vue.component('compare-sample', {
         const [speeds, gusts, , , , , heights, periods] = SAMPLE_ROWS.map(row => row.values);
         const windy = speeds.map((speed, i) => i > 0 && (speed >= WINDY.wind || speed >= WINDY.gustyWind && gusts[i] >= WINDY.gusts));
         const sure = speeds.map((speed, i) => windy[i] && speed >= WINDY.wind);
-        const good = speeds.map((speed, i) => i > 0 && PROMISING.waves.some(least => heights[i] >= least.height && periods[i] >= least.period) && speed <= PROMISING.wind);
+        const good = speeds.map((speed, i) => i > 0 && PROMISING.waves.some(least => heights[i] >= least.height && periods[i] >= least.period) && speed <= PROMISING.wind && gusts[i] <= PROMISING.gusts);
         // Three rows high. The sides are only at the ends of a run, as in the table.
         const box = (kind, top, whole) => ([first, length]) => {
             const [x, right, bottom] = [left + first * wide, left + (first + length) * wide, top + 3 * high];
@@ -509,7 +511,7 @@ Vue.component('compare-help', {
                     <compare-sample></compare-sample>
                     <h3>Promising hours</h3>
                     <ul>
-                        <li><span class="key surfing">Surfing</span> waves from {{ promising.waves.map(least => least.height + ' m and ' + least.period + ' s').join(', or ') }}, with wind up to {{ promising.wind }} knots, or {{ promising.landWind }} from the land.</li>
+                        <li><span class="key surfing">Surfing</span> waves from {{ promising.waves.map(least => least.height + ' m and ' + least.period + ' s').join(', or ') }}, with wind up to {{ promising.wind }} knots, or {{ promising.landWind }} from the land, and gusts up to {{ promising.gusts }}.</li>
                         <li><span class="key windsurfing">Windsurfing and wingfoiling</span> wind from {{ windy.wind }} knots.</li>
                         <li><span class="key windsurfing gusty">Borderline</span> the dashed part of a box: wind from {{ windy.gustyWind }} knots with gusts from {{ windy.gusts }}.</li>
                         <li>For at least {{ hours }} hours in a row by day, plus the hour before sunrise and the one after sunset if the daytime hour next to them is good too.</li>

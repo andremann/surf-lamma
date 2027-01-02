@@ -126,14 +126,15 @@ function alertTrust(alert, wind, waves, runs) {
     const at = alert.hours.map(hour => wind.time.findIndex(time => fromItalian(time) === hour.time));
     const covers = values => values && at.every(i => values[i] !== null && values[i] !== undefined);
     const average = values => values.slice(0, 72).reduce((sum, value) => sum + value, 0) / 72;
-    let winds = MODELS.map(model => ({ speed: wind['wind_speed_10m_' + model.wind], direction: wind['wind_direction_10m_' + model.wind] })).filter(one => covers(one.speed));
+    let winds = MODELS.map(model => ({ speed: wind['wind_speed_10m_' + model.wind], direction: wind['wind_direction_10m_' + model.wind], gusts: wind['wind_gusts_10m_' + model.wind] || [] })).filter(one => covers(one.speed));
     if (winds.length < ALERT_MODELS) {
         if (!runs) return null;
         // The runs are for 25 km of sea: brought to the usual wind of the spot,
         // by the detailed forecast of the same centre for the first three days
         const local = Math.min(1.5, Math.max(.6, average(wind.wind_speed_10m_ecmwf_ifs) / average(runs.wind_speed_10m)));
         winds = Object.keys(runs).filter(key => key.startsWith('wind_speed_10m')).map(key => ({
-            speed: runs[key].map(speed => speed === null ? null : speed * local), direction: runs[key.replace('speed', 'direction')]
+            speed: runs[key].map(speed => speed === null ? null : speed * local), direction: runs[key.replace('speed', 'direction')],
+            gusts: [] // not asked for, to save on the limits of Open-Meteo
         })).filter(one => covers(one.speed));
     }
     const enough = good => at.filter(good).length * 2 >= at.length;
@@ -146,7 +147,7 @@ function alertTrust(alert, wind, waves, runs) {
             .filter(sea => covers(sea.height) && at.some(i => sea.height[i] > 0));
         const error = .12 + .04 * Math.max(0, alert.hours[0].time - Date.now()) / HOUR / 24;
         votes = [].concat(...seas.map(sea => [].concat(...ALERT_ERRORS.map(part => winds.map(one => enough(i =>
-            promising(sea.height[i] * (1 + part * error), sea.period[i] * (1 + part * error / 3), one.speed[i], one.direction[i])))))));
+            promising(sea.height[i] * (1 + part * error), sea.period[i] * (1 + part * error / 3), one.speed[i], one.direction[i], one.gusts[i])))))));
     }
     return votes.length ? votes.filter(Boolean).length / votes.length : null;
 }

@@ -125,7 +125,7 @@ function bestRun(hours) {
 // The best run of hours to surf without a wing, by the rule of the Compare table, or null.
 // Higher and longer waves are better, and clean ones: with little wind, or from the land.
 function surfRun(hours) {
-    const good = hours.map(hour => promising(hour.height, hour.period, hour.wind, hour.direction));
+    const good = hours.map(hour => promising(hour.height, hour.period, hour.wind, hour.direction, hour.gusts));
     let best = null;
     for (let from = 0; from < hours.length; from++) {
         let to = from;
